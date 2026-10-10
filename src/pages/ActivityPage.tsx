@@ -1,5 +1,5 @@
 import { AlertCircle } from 'lucide-react'
-import { behaviorMix } from '../data/demo'
+import { behaviorGradient, behaviorMix } from '../utils/behavior'
 import type { Cow, Telemetry } from '../types'
 import { Detail } from '../components/Detail'
 
@@ -24,7 +24,10 @@ export function ActivityPage({ cow, telemetry }: { cow: Cow; telemetry: Telemetr
           </div>
           <div className="mix-content large-mix">
             <div className="donut-wrap">
-              <div className="donut" />
+              <div
+                className="donut"
+                style={{ background: behaviorGradient(behaviorMix(telemetry)) }}
+              />
               <div className="donut-center">
                 <strong>
                   24<span>h</span>
@@ -33,7 +36,7 @@ export function ActivityPage({ cow, telemetry }: { cow: Cow; telemetry: Telemetr
               </div>
             </div>
             <div className="mix-legend">
-              {behaviorMix.map((item) => (
+              {behaviorMix(telemetry).map((item) => (
                 <div key={item.label}>
                   <span>
                     <i style={{ background: item.color }} />
@@ -71,12 +74,15 @@ export function ActivityPage({ cow, telemetry }: { cow: Cow; telemetry: Telemetr
           <span className="sample-tag">SAMPLE DATA</span>
         </div>
         <div className="timeline-bars">
-          {telemetry.slice(0, 12).map((point, index) => (
-            <div key={point.time} title={`${point.time}: ${behaviorMix[index % 4].label}`}>
+          {telemetry.slice(0, 12).map((point) => (
+            <div key={point.time} title={`${point.time}: ${point.behavior ?? 'Unclassified'}`}>
               <i
                 style={{
                   height: `${20 + point.activity * 0.62}%`,
-                  background: behaviorMix[index % 4].color,
+                  background:
+                    behaviorMix(telemetry).find(
+                      (item) => item.label.toLowerCase() === point.behavior,
+                    )?.color ?? '#9aa6ad',
                 }}
               />
               <small>{point.time}</small>

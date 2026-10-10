@@ -15,12 +15,14 @@ export function CattlePage({
   onSearch,
   onSelect,
   onAdd,
+  canAdd,
 }: {
   cattle: Cow[]
   search: string
   onSearch: (value: string) => void
   onSelect: (id: string) => void
   onAdd: () => void
+  canAdd: boolean
 }) {
   return (
     <>
@@ -92,18 +94,19 @@ export function CattlePage({
           )}
         </div>
         <div className="table-foot">
-          Showing <strong>{cattle.length}</strong> cattle <span>·</span> Demo workspace records
+          Showing <strong>{cattle.length}</strong> cattle <span>·</span> farm records
         </div>
       </section>
       <div className="info-callout">
         <AlertCircle size={16} />
         <span>
-          Demo records are stored in browser memory only. Firebase authentication and shared records
-          need project configuration.
+          Records are stored in Firestore. Access follows your farm membership and assigned cattle.
         </span>
-        <button onClick={onAdd}>
-          Add a record <ArrowRight size={14} />
-        </button>
+        {canAdd && (
+          <button onClick={onAdd}>
+            Add a record <ArrowRight size={14} />
+          </button>
+        )}
       </div>
     </>
   )

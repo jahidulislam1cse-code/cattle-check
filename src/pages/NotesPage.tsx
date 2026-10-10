@@ -1,25 +1,22 @@
-import { CalendarDays, MoreHorizontal, Plus, ShieldCheck } from 'lucide-react'
+import { CalendarDays, Plus, ShieldCheck } from 'lucide-react'
 import type { Role } from '../types'
-import type { DemoNote } from '../store/demoDb'
+import type { CloudNote } from '../lib/api'
 
 export function NotesPage({
   role,
   notes,
   onAdd,
-  onRemove,
 }: {
   role: Role
-  notes: DemoNote[]
+  notes: (CloudNote & { date: string })[]
   onAdd: () => void
-  onRemove: (id: string) => void
 }) {
   return (
     <>
       <div className="info-callout">
         <ShieldCheck size={16} />
         <span>
-          Sample notes are illustrative. Production notes require authenticated access and
-          server-side role checks.
+          Notes are stored in Firestore. Access follows your farm membership and assigned cattle.
         </span>
       </div>
       <div className="notes-header">
@@ -47,14 +44,6 @@ export function NotesPage({
             <p>{note.text}</p>
             <footer>
               Added by <strong>{note.author}</strong>
-              {(role === 'Veterinarian' || role === 'Admin') && (
-                <button
-                  onClick={() => onRemove(note.id)}
-                  aria-label={`Remove demo note for ${note.cow}`}
-                >
-                  <MoreHorizontal size={18} />
-                </button>
-              )}
             </footer>
           </article>
         ))}

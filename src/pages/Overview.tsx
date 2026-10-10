@@ -1,3 +1,5 @@
+import type { LatestState } from '../lib/api'
+import { freshness } from '../utils/freshness'
 import {
   Activity,
   AlertCircle,
@@ -24,7 +26,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { behaviorMix } from '../data/demo'
+import { behaviorGradient, behaviorMix } from '../utils/behavior'
 import type { Alert, Cow, Telemetry, Page } from '../types'
 import { Metric } from '../components/Metric'
 import { CowGlyph } from '../components/CowGlyph'
@@ -44,6 +46,7 @@ export function Overview({
   onExport,
   onAlert,
   online,
+  latest,
   onOnline,
 }: {
   cow: Cow
@@ -58,10 +61,14 @@ export function Overview({
   onExport: () => void
   onAlert: (id: string, status: Alert['status']) => void
   online: boolean
+  latest: LatestState
   onOnline: () => void
 }) {
-  const behavior = online ? 'Grazing' : 'Last: Grazing'
-  const staleMinutes = online ? 1 : 8
+  const behavior = latest?.behavior
+    ? latest.behavior[0].toUpperCase() + latest.behavior.slice(1)
+    : 'Unavailable'
+  const lastSeen = freshness(latest?.collectedAt ?? null)
+  const reading = telemetry[telemetry.length - 1]
   return (
     <>
       <div className={`connection-banner ${online ? '' : 'banner-stale'}`}>
@@ -74,12 +81,12 @@ export function Overview({
             <span>
               {online
                 ? 'All collars are reporting normally. Here’s your latest herd summary.'
-                : `Last received ${staleMinutes} minutes ago · retained readings are not current.`}
+                : `Last upload ${lastSeen} · retained readings are not current.`}
             </span>
           </div>
         </div>
         <button onClick={onOnline}>
-          {online ? 'Simulate disconnection' : 'Reconnect demo collar'} <ArrowRight size={14} />
+          Refresh status <ArrowRight size={14} />
         </button>
       </div>
       <div className="overview-top-grid">
@@ -128,7 +135,7 @@ export function Overview({
             <div>
               <span className="section-kicker">CURRENT BEHAVIOR</span>
               <h2>
-                {cow.name} <span className="live-dot" />
+                {cow.name} {online && <span className="live-dot" />}
               </h2>
             </div>
             <button
@@ -154,10 +161,10 @@ export function Overview({
               <div className="behavior-label">{behavior}</div>
               <div className="confidence">
                 <span>Classifier confidence</span>
-                <strong>{online ? '87%' : '—'}</strong>
+                <strong>—</strong>
               </div>
               <div className="confidence-track">
-                <i style={{ width: online ? '87%' : '0%' }} />
+                <i style={{ width: '0%' }} />
               </div>
               <div className="behavior-note">
                 <i /> Sample classifier <b>·</b> not validated
@@ -166,8 +173,7 @@ export function Overview({
           </div>
           <div className="behavior-foot">
             <span>
-              <span className="tiny-signal" />{' '}
-              {online ? 'Updated just now' : `Last known · ${staleMinutes} min ago`}
+              <span className="tiny-signal" /> Last upload · {lastSeen}
             </span>
             <button onClick={() => onPage('Activity & Rumination')}>
               View activity <ArrowRight size={14} />
@@ -180,10 +186,7 @@ export function Overview({
           <div>
             <span className="section-kicker">LATEST READINGS</span>
             <h2>
-              {cow.name}{' '}
-              <span className="reading-time">
-                · {online ? 'received 1 min ago' : `last received ${staleMinutes} min ago`}
-              </span>
+              {cow.name} <span className="reading-time">· last upload {lastSeen}</span>
             </h2>
           </div>
           <button className="subtle-action" onClick={() => onPage('Live Monitoring')}>
@@ -194,31 +197,31 @@ export function Overview({
           <Metric
             icon={<Thermometer size={17} />}
             label="Ambient temperature"
-            value="28.4"
+            value={reading?.temperature?.toFixed(1) ?? '—'}
             unit="°C"
             note="BME280 candidate · sample"
             color="amber"
-            delta="1.2°"
+            delta="—"
             trend="up"
           />
           <Metric
             icon={<Cloud size={17} />}
             label="Relative humidity"
-            value="68"
+            value={reading?.humidity?.toString() ?? '—'}
             unit="%"
             note="BME280 candidate · sample"
             color="blue"
-            delta="2%"
+            delta="—"
             trend="down"
           />
           <Metric
             icon={<Activity size={17} />}
             label="Activity index"
-            value="64"
+            value={reading?.activity?.toString() ?? '—'}
             unit="/ 100"
             note="Derived from motion features"
             color="green"
-            delta="8 pts"
+            delta="—"
             trend="up"
           />
           <Metric
@@ -226,9 +229,9 @@ export function Overview({
             label="Collar connection"
             value={online ? 'Online' : 'Stale'}
             unit=""
-            note={online ? 'Wi-Fi · signal −65 dBm' : `Last upload ${staleMinutes} min ago`}
+            note={`Last upload ${lastSeen}`}
             color={online ? 'teal' : 'amber'}
-            delta={online ? 'Strong' : 'Check'}
+            delta={online ? 'Recent' : 'Stale'}
             trend={online ? 'up' : 'down'}
           />
         </div>
@@ -259,8 +262,6 @@ export function Overview({
                   aria-label="Chart time range"
                 >
                   <option>24 hours</option>
-                  <option>7 days</option>
-                  <option>30 days</option>
                 </select>
                 <ChevronDown size={13} />
               </label>
@@ -410,12 +411,12 @@ export function Overview({
             <div className="environment-values">
               <div>
                 <Thermometer size={15} />
-                <strong>28.4°</strong>
+                <strong>{reading?.temperature?.toFixed(1) ?? '—'}°</strong>
                 <small>Ambient</small>
               </div>
               <div>
                 <Cloud size={15} />
-                <strong>68%</strong>
+                <strong>{reading?.humidity ?? '—'}%</strong>
                 <small>Humidity</small>
               </div>
             </div>
@@ -445,7 +446,10 @@ export function Overview({
           </div>
           <div className="mix-content">
             <div className="donut-wrap">
-              <div className="donut" />
+              <div
+                className="donut"
+                style={{ background: behaviorGradient(behaviorMix(telemetry)) }}
+              />
               <div className="donut-center">
                 <strong>
                   24<span>h</span>
@@ -454,7 +458,7 @@ export function Overview({
               </div>
             </div>
             <div className="mix-legend">
-              {behaviorMix.map((item) => (
+              {behaviorMix(telemetry).map((item) => (
                 <div key={item.label}>
                   <span>
                     <i style={{ background: item.color }} />

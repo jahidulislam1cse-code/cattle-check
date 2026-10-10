@@ -1,3 +1,5 @@
+import type { LatestState } from '../lib/api'
+import { freshness } from '../utils/freshness'
 import {
   Activity,
   AlertCircle,
@@ -30,6 +32,7 @@ export function MonitoringPage({
   range,
   onRange,
   online,
+  latest,
   onOnline,
   onExport,
 }: {
@@ -38,9 +41,12 @@ export function MonitoringPage({
   range: string
   onRange: (value: string) => void
   online: boolean
+  latest: LatestState
   onOnline: () => void
   onExport: () => void
 }) {
+  const reading = telemetry[telemetry.length - 1]
+  const lastSeen = freshness(latest?.collectedAt ?? null)
   return (
     <>
       <div className={`connection-banner ${online ? '' : 'banner-stale'}`}>
@@ -53,14 +59,13 @@ export function MonitoringPage({
               {cow.name} · {online ? 'Online' : 'Stale data'}
             </strong>
             <span>
-              {online
-                ? 'Last received 1 minute ago · Wi-Fi signal −65 dBm'
-                : 'Last received 8 minutes ago · values below are not current'}
+              Last upload {lastSeen}
+              {!online && ' · values below are not current'}
             </span>
           </div>
         </div>
         <button onClick={onOnline}>
-          {online ? 'Simulate stale data' : 'Reconnect demo collar'} <ArrowRight size={14} />
+          Refresh status <ArrowRight size={14} />
         </button>
       </div>
       <section className="card chart-card full-chart">
@@ -74,8 +79,6 @@ export function MonitoringPage({
               <CalendarDays size={14} />
               <select value={range} onChange={(event) => onRange(event.target.value)}>
                 <option>24 hours</option>
-                <option>7 days</option>
-                <option>30 days</option>
               </select>
               <ChevronDown size={13} />
             </label>
@@ -134,39 +137,39 @@ export function MonitoringPage({
         <Metric
           icon={<Thermometer size={17} />}
           label="Ambient temperature"
-          value="28.4"
+          value={reading?.temperature?.toFixed(1) ?? '—'}
           unit="°C"
           note="BME280 candidate · sample"
           color="amber"
-          delta="1.2°"
+          delta="—"
           trend="up"
         />
         <Metric
           icon={<Cloud size={17} />}
           label="Relative humidity"
-          value="68"
+          value={reading?.humidity?.toString() ?? '—'}
           unit="%"
           note="BME280 candidate · sample"
           color="blue"
-          delta="2%"
+          delta="—"
           trend="down"
         />
         <Metric
           icon={<Activity size={17} />}
           label="Activity index"
-          value="64"
+          value={reading?.activity?.toString() ?? '—'}
           unit="/ 100"
           note="Derived from motion features"
           color="green"
-          delta="8 pts"
+          delta="—"
           trend="up"
         />
         <Metric
           icon={<Wifi size={17} />}
           label="Wi-Fi RSSI"
-          value={online ? '−65' : '—'}
-          unit={online ? 'dBm' : ''}
-          note={online ? 'Reported by collar · sample' : 'Device has not reported recently'}
+          value={latest?.device?.wifiRssiDbm?.toString() ?? '—'}
+          unit={latest?.device?.wifiRssiDbm != null ? 'dBm' : ''}
+          note={online ? 'Reported by collar' : 'No recent device report'}
           color="teal"
           delta={online ? 'Good' : 'Stale'}
           trend={online ? 'up' : 'down'}

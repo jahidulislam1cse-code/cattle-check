@@ -92,7 +92,7 @@ export function InsightsPage() {
           <strong>For research only</strong>
           <p>
             Cattle Check does not diagnose disease. Consult a veterinarian for health concerns. No
-            clinical model or dataset is connected in this demo.
+            clinical model or dataset is connected for this farm.
           </p>
         </div>
       </div>

@@ -1,66 +1,45 @@
 # Cattle Check
 
-Responsive research prototype for a smart cattle collar dashboard. The frontend includes a clearly labeled sample-data demo saved in this browser with IndexedDB. Firebase-backed identity and shared persistence require the project owner to enable Firebase services and provision trusted identities.
+Cattle Check is a research cattle monitoring dashboard with Firebase Authentication, Firestore-backed farm records, and a role-checked Hono API. The current farm contains **seeded sample data**. No physical collar, validated behavior model, or clinical inference is connected; the interface does not present sample readings as veterinary diagnoses.
+
+## Structure
+
+- `src/App.tsx` holds dashboard state; `src/pages/`, `src/components/`, and `src/styles/` hold the screens, shared UI, and styles.
+- `src/lib/firebase.ts` handles Firebase client sign-in; `src/lib/api.ts` calls the authenticated API.
+- `api/index.ts` is the Vercel entry point. `server/app.ts` defines routes, `server/auth.ts` checks membership, and `server/workspace.ts` reads and writes farm records.
+- `api/predict.py` remains a protected, unavailable research inference endpoint.
+- `scripts/seed-demo.mjs` seeds labeled sample records; `scripts/provision-accounts.mjs` creates the three farm memberships; `scripts/smoke-accounts.mjs` exercises login and role permissions.
 
 ## Run locally
 
-Requires Bun 1.x (or a compatible npm runtime).
+Use Node 22+ and copy `.env.example` to `.env`. Set Firebase web configuration and private Admin credentials in `.env`; it is ignored by Git.
 
 ```sh
-bun install
-bun run dev
+npm install
+npm run dev
 ```
 
-Copy `.env.example` to `.env.local` to configure public Firebase web settings and the API base URL. Without those values, the dashboard runs in demo mode. Server-only credentials must remain outside `VITE_` variables and must never be committed.
+The dashboard runs on `http://127.0.0.1:5173/` and the API runs on `http://127.0.0.1:8787/`. Vite proxies `/api/v1` to the API. All farm pages require Firebase sign-in; there is no browser-only demo mode or role selector. The UI refreshes Firestore data through the API every two minutes, and device status can be refreshed manually.
 
 ```sh
-bun run build
-bun run test
+npm run build
+npm test
 python3 -m unittest discover -s tests -p 'test_*.py'
+npm run format:check
 ```
 
-The Vite dev server serves the UI. Use `vercel dev` to exercise the serverless API adapters locally. `/api/v1/health` reports storage availability; the authenticated API deliberately rejects unprovisioned users/devices. No public user can grant themselves an Admin role.
+## Seed and provision
 
-The dashboard seeds three cattle, three alerts, 24 hourly sample readings, and two veterinary notes in IndexedDB on first load. Changes to demo cattle, notes, alerts, role, theme, and connection simulation survive a reload. Use **Settings → Reset demo data** to restore the seed.
+Run `node --env-file=.env scripts/seed-demo.mjs` for a dry run, then add `--apply` to seed `DEMO_FARM` once. The script creates 81 labeled sample documents and does not overwrite an existing farm.
 
-## Project layout
+Set `CATTLE_ACCOUNT_PASSWORD_SUFFIX` only in a private local environment when running `node --env-file=.env scripts/provision-accounts.mjs --apply`. The provisioning script creates `admin@cattlecheck.com`, `farmer@cattlecheck.com`, and `veterinarian@cattlecheck.com`, assigning Admin to the farm and Farmer/Veterinarian to the three seeded cattle. It does not reset existing passwords or overwrite conflicting memberships. Change the initial passwords after handoff.
 
-- `src/App.tsx` holds dashboard state and the application shell; `src/pages/` contains the individual screens.
-- `src/components/` contains shared UI, `src/data/` holds labeled sample data, `src/store/` holds browser demo persistence, and `src/styles/` separates base, shell, dashboard, page, and responsive CSS.
-- `api/index.ts` is the Vercel entry point. `server/app.ts` defines HTTP routes, while `server/auth.ts` and `server/telemetry.ts` hold authentication and telemetry validation.
-- `api/predict.py` is the separate protected Python inference entry point.
+With both the API and dashboard running, `node --env-file=.env scripts/smoke-accounts.mjs` tests each account and role. This script temporarily creates a cattle record and veterinary note and acknowledges an alert, then cleans up or restores each change. It requires the same private password suffix.
 
-Run `npm run format` to format TypeScript, React, CSS, and JavaScript files; `npm run format:check` checks formatting without changing files.
+The deployed Firestore rules currently deny all direct client access. The API verifies Firebase ID tokens and checks active farm membership and cattle assignments on each request. The Admin SDK is kept server-side.
 
-To prepare a separate, clearly labeled Firestore demo farm, load private credentials from a local `.env` and run `node --env-file=.env scripts/seed-demo.mjs` to preview 81 documents. Run `node --env-file=.env scripts/seed-demo.mjs --apply` to write them once Firebase Firestore is enabled and the service account has access. The operation is atomic and skips an existing `DEMO_FARM`. This cloud seed does not turn the browser demo into a shared dashboard or generate real sensor measurements.
+## Current limits
 
-## What works in this prototype
+Seeded readings and behavior labels are illustrative. The device telemetry and evaluation endpoints still reject unprovisioned devices; collar firmware, push/email notifications, and validated ML inference are not enabled. Firebase web keys are public identifiers, while private Admin credentials must stay outside `VITE_` variables and must never be committed.
 
-- Responsive dashboard pages for Overview, Cattle, Live Monitoring, Activity & Rumination, ML Insights, Analytics, Alerts, Veterinary Notes, Devices, and Settings.
-- Demo cow selection, role preview, sample CSV export, alert acknowledge/resolve, display theme, and a stale-collar simulation.
-- Sample readings are labeled throughout. They are not physical sensor data.
-- API contracts validate telemetry, expose minimal health, verify Firebase ID tokens when configured, and fail closed for unprovisioned identities/devices.
-- Firestore rules deny client writes and scope reads to active memberships and assigned cattle.
-- The Python inference endpoint requires a private bearer secret and reports unavailable until a validated artifact is supplied.
-
-## Not enabled
-
-This repository has no provisioned account/device, physical collar, sensor-validated data, trained behavior model, or compatible clinical dataset. Local `.env` values are ignored by Git. Authentication, shared Firestore dashboard records, live ingestion, push/email delivery, and cloud predictions are not represented as working features. The admin route is intentionally nonfunctional until membership provisioning exists.
-
-The demo role selector is only a UI preview. It is not authentication or an access-control boundary. Never use it to protect production data.
-
-## Firebase and deployment setup
-
-1. Create a Firebase Spark project, enable Email/Password Authentication, create Firestore, and register the web app.
-2. Configure the public `VITE_FIREBASE_*` web settings and HTTPS authorized domains.
-3. Configure private Firebase Admin credentials and `ML_INTERNAL_TOKEN` in Vercel settings. Keep service-account files out of this repository.
-4. Provision the first Admin through trusted tooling after backend membership operations are implemented; do not expose an Admin bootstrap endpoint.
-5. Deploy Firestore rules and test Admin/Farmer/Veterinarian cross-cow access with the Firebase emulator before using real records.
-6. Confirm Vercel Hobby eligibility and verify Bun/Python function routing in a preview deployment. No paid plan or automatic upgrade is required by this code.
-7. Configure FCM only after HTTPS and service-worker smoke tests. Leave email disabled until a free, verified sender is available.
-
-## Hardware and research limits
-
-The proposed XIAO ESP32-S3 and MPU6050 are design choices; this repository contains no tested firmware. DS18B20 mounting, BME280 and MAX30102 reliability, battery sensing, and exact board memory remain open verification items. SARA/ketosis inference is disabled pending provenance and feature mapping of labeled clinical data. No output is a veterinary diagnosis.
-
-See [Cattle_Check_Technical_Specification.md](./Cattle_Check_Technical_Specification.md) for the detailed design and acceptance criteria.
+See [Cattle_Check_Technical_Specification.md](./Cattle_Check_Technical_Specification.md) for the larger research design and acceptance criteria.

@@ -54,8 +54,8 @@ export function SettingsPage({
         </div>
         <div className="setting-row">
           <span>
-            <strong>Active demo role</strong>
-            <small>Role selector for the prototype preview.</small>
+            <strong>Account role</strong>
+            <small>Assigned by your farm administrator.</small>
           </span>
           <span className="setting-value">
             {role} <ChevronDown size={14} />
@@ -86,12 +86,11 @@ export function SettingsPage({
         <div className="info-callout settings-callout">
           <ShieldCheck size={16} />
           <span>
-            Demo records are saved in this browser. Cloud accounts and notifications are
-            unavailable.
+            Farm records are stored in Firestore. Notification channels are not configured.
           </span>
         </div>
         <button className="button button-quiet" onClick={onReset}>
-          Reset demo data
+          Sign out
         </button>
       </section>
     </div>

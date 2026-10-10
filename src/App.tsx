@@ -1,4 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { onAuthStateChanged, signOut, type User } from 'firebase/auth'
+import { auth } from './lib/firebase'
+import { api, type Workspace } from './lib/api'
+import { Login } from './components/Login'
 import {
   ArrowRight,
   Bell,
@@ -16,9 +20,6 @@ import {
   Sun,
   X,
 } from 'lucide-react'
-import { sampleAlerts, sampleCattle, sampleTelemetry } from './data/demo'
-import { freshDemoState, loadDemoState, saveDemoState } from './store/demoDb'
-import type { DemoNote, DemoState } from './store/demoDb'
 import { navGroups } from './navigation'
 import {
   Overview,
@@ -32,26 +33,90 @@ import {
   DevicesPage,
   SettingsPage,
 } from './pages'
-import type { Alert, Cow, Page, Role, Telemetry } from './types'
+import type { Alert, Page, Role } from './types'
 
 function App() {
   const [page, setPage] = useState<Page>('Overview')
-  const [role, setRole] = useState<Role>('Admin')
-  const [selectedCow, setSelectedCow] = useState('cow-001')
+  const [authUser, setAuthUser] = useState<User | null | undefined>(undefined)
+  const [workspace, setWorkspace] = useState<Workspace | null>(null)
+  const [loadError, setLoadError] = useState('')
+  const [selectedCow, setSelectedCow] = useState('')
   const [search, setSearch] = useState('')
   const [range, setRange] = useState('24 hours')
-  const [alerts, setAlerts] = useState<Alert[]>(sampleAlerts)
-  const [telemetry, setTelemetry] = useState<Telemetry[]>(sampleTelemetry)
-  const [notes, setNotes] = useState<DemoNote[]>(freshDemoState().notes)
   const [dark, setDark] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [modal, setModal] = useState<'cow' | 'notes' | null>(null)
-  const [cattle, setCattle] = useState<Cow[]>(sampleCattle)
   const [toast, setToast] = useState('')
-  const [online, setOnline] = useState(true)
   const [cowName, setCowName] = useState('')
-  const [databaseReady, setDatabaseReady] = useState(false)
+
+  const refresh = useCallback(async () => {
+    const data = await api<Workspace>('/workspace')
+    setWorkspace(data)
+    setSelectedCow((current) =>
+      data.cattle.some((cow) => cow.id === current) ? current : (data.cattle[0]?.id ?? ''),
+    )
+    setLoadError('')
+  }, [])
+  useEffect(
+    () =>
+      onAuthStateChanged(auth, (user) => {
+        setAuthUser(user)
+        if (!user) {
+          setWorkspace(null)
+          setSelectedCow('')
+        }
+      }),
+    [],
+  )
+  useEffect(() => {
+    if (!authUser) return
+    refresh().catch(() =>
+      setLoadError('Could not load your farm workspace. Check your membership and API connection.'),
+    )
+    const timer = window.setInterval(
+      () => refresh().catch(() => setLoadError('Could not refresh farm data.')),
+      120_000,
+    )
+    return () => window.clearInterval(timer)
+  }, [authUser, refresh])
+
+  const cattle = workspace?.cattle ?? []
+  const alerts = (workspace?.alerts ?? []).map((item) => ({
+    ...item,
+    time: item.time
+      ? new Intl.DateTimeFormat('en-US', {
+          timeZone: 'Asia/Dhaka',
+          dateStyle: 'medium',
+          timeStyle: 'short',
+        }).format(new Date(item.time))
+      : 'Unknown time',
+  }))
+  const notes = (workspace?.notes ?? []).map((note) => ({
+    ...note,
+    date: note.date
+      ? new Intl.DateTimeFormat('en-US', {
+          timeZone: 'Asia/Dhaka',
+          dateStyle: 'medium',
+          timeStyle: 'short',
+        }).format(new Date(note.date))
+      : 'Unknown date',
+  }))
   const cow = cattle.find((item) => item.id === selectedCow) ?? cattle[0]
+  const telemetry = workspace?.telemetryByCow[cow?.id] ?? []
+  const latest = workspace?.latestByCow[cow?.id] ?? null
+  const online = latest?.online ?? false
+  const role: Role =
+    workspace?.user.role === 'farmer'
+      ? 'Farmer'
+      : workspace?.user.role === 'veterinarian'
+        ? 'Veterinarian'
+        : 'Admin'
+  const displayName = workspace?.user.displayName ?? authUser?.email ?? ''
+  const initials = displayName
+    .split(/[\s@]+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join('')
   const visibleCattle = useMemo(
     () =>
       cattle.filter(
@@ -61,35 +126,6 @@ function App() {
       ),
     [cattle, search],
   )
-
-  useEffect(() => {
-    let active = true
-    loadDemoState()
-      .then((state) => {
-        if (!active) return
-        setCattle(state.cattle)
-        setAlerts(state.alerts)
-        setTelemetry(state.telemetry)
-        setNotes(state.notes)
-        setSelectedCow(state.selectedCow)
-        setRole(state.role)
-        setDark(state.dark)
-        setOnline(state.online)
-        setDatabaseReady(true)
-      })
-      .catch(() => {
-        if (active) setToast('Browser storage is unavailable; demo changes will reset')
-      })
-    return () => {
-      active = false
-    }
-  }, [])
-
-  useEffect(() => {
-    if (!databaseReady) return
-    const state: DemoState = { cattle, alerts, telemetry, notes, selectedCow, role, dark, online }
-    saveDemoState(state).catch(() => setToast('Could not save demo changes'))
-  }, [databaseReady, cattle, alerts, telemetry, notes, selectedCow, role, dark, online])
 
   const notify = (message: string) => {
     setToast(message)
@@ -111,69 +147,60 @@ function App() {
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `cattle-check-${cow?.tag ?? 'sample'}-sample.csv`
+    link.download = `cattle-check-${cow?.tag ?? 'data'}.csv`
     link.click()
     URL.revokeObjectURL(url)
-    notify('Sample telemetry CSV downloaded')
   }
-  const updateAlert = (id: string, status: Alert['status']) =>
-    setAlerts((current) => current.map((item) => (item.id === id ? { ...item, status } : item)))
-  const addCow = () => {
-    const name = cowName.trim()
-    if (!name) return
-    const id = `cow-${Date.now()}`
-    const added: Cow = {
-      id,
-      name,
-      tag: `DEMO-${String(cattle.length + 1).padStart(3, '0')}`,
-      breed: 'Not specified',
-      age: 'Not specified',
-      collar: 'Unassigned',
-      status: 'Monitoring',
+  const updateAlert = async (id: string, status: Alert['status']) => {
+    const alert = alerts.find((item) => item.id === id)
+    if (!alert) return
+    try {
+      await api(`/cattle/${alert.cowId}/alerts/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status: status.toLowerCase() }),
+      })
+      await refresh()
+      notify('Alert updated')
+    } catch {
+      notify('Could not update alert')
     }
-    setCattle((current) => [...current, added])
-    setSelectedCow(id)
-    setCowName('')
-    setModal(null)
-    notify('Demo cattle record added')
   }
-
-  const saveNote = () => {
+  const addCow = async () => {
+    const name = cowName.trim()
+    if (!name || role !== 'Admin') return
+    try {
+      await api('/cattle', { method: 'POST', body: JSON.stringify({ name }) })
+      await refresh()
+      setCowName('')
+      setModal(null)
+      notify('Cattle record added')
+    } catch {
+      notify('Could not add cattle')
+    }
+  }
+  const saveNote = async () => {
     const text = cowName.trim()
-    if (!text) return
-    const date = new Intl.DateTimeFormat('en-US', {
-      timeZone: 'Asia/Dhaka',
-      dateStyle: 'medium',
-      timeStyle: 'short',
-    }).format(new Date())
-    setNotes((current) => [
-      {
-        id: `note-${Date.now()}`,
-        cow: cow.name,
-        date,
-        author: `Demo ${role}`,
-        text,
-        kind: 'Observation',
-      },
-      ...current,
-    ])
-    setCowName('')
-    setModal(null)
-    notify('Demo note saved in this browser')
+    if (!text || !cow || role === 'Farmer') return
+    try {
+      await api(`/cattle/${cow.id}/notes`, { method: 'POST', body: JSON.stringify({ text }) })
+      await refresh()
+      setCowName('')
+      setModal(null)
+      notify('Note saved')
+    } catch {
+      notify('Could not save note')
+    }
   }
 
-  const resetDemo = () => {
-    const seed = freshDemoState()
-    setCattle(seed.cattle)
-    setAlerts(seed.alerts)
-    setTelemetry(seed.telemetry)
-    setNotes(seed.notes)
-    setSelectedCow(seed.selectedCow)
-    setRole(seed.role)
-    setDark(seed.dark)
-    setOnline(seed.online)
-    notify('Demo database reset')
-  }
+  if (authUser === undefined) return <div className="app-loading">Checking sign-in…</div>
+  if (!authUser) return <Login />
+  if (!workspace || !cow)
+    return (
+      <div className="app-loading">
+        {loadError || 'Loading farm workspace…'}
+        {loadError && <button onClick={() => signOut(auth)}>Sign out</button>}
+      </div>
+    )
 
   return (
     <div className={`app-shell ${dark ? 'theme-dark' : ''}`}>
@@ -194,10 +221,10 @@ function App() {
             <X size={18} />
           </button>
         </div>
-        <button className="farm-select" onClick={() => notify('ULAB Research Farm')}>
+        <button className="farm-select" onClick={() => notify(workspace.farm.name)}>
           <span className="farm-icon">U</span>
           <span>
-            <strong>ULAB Research Farm</strong>
+            <strong>{workspace.farm.name}</strong>
             <small>Dhaka, Bangladesh</small>
           </span>
           <ChevronDown size={15} />
@@ -239,16 +266,12 @@ function App() {
             </button>
           </div>
           <div className="user-profile">
-            <div className="avatar">AR</div>
+            <div className="avatar">{initials}</div>
             <div className="user-meta">
-              <strong>Alex Rahman</strong>
-              <small>Farm administrator</small>
+              <strong>{displayName}</strong>
+              <small>{role}</small>
             </div>
-            <button
-              className="icon-btn"
-              aria-label="User menu"
-              onClick={() => notify('Signed in as demo administrator')}
-            >
+            <button className="icon-btn" aria-label="Sign out" onClick={() => signOut(auth)}>
               <MoreHorizontal size={19} />
             </button>
           </div>
@@ -277,7 +300,7 @@ function App() {
           </div>
           <div className="top-actions">
             <span className="demo-badge">
-              <i /> Demo data
+              <i /> {workspace.farm.demo ? 'Sample farm' : 'Connected'}
             </span>
             <button
               className="icon-btn theme-toggle"
@@ -296,7 +319,7 @@ function App() {
             </button>
             <div className="top-divider" />
             <div className="top-user">
-              <div className="avatar avatar-small">AR</div>
+              <div className="avatar avatar-small">{initials}</div>
               <ChevronDown size={14} />
             </div>
           </div>
@@ -316,7 +339,7 @@ function App() {
                   .format(new Date())
                   .toUpperCase()}
               </div>
-              <h1>{page === 'Overview' ? 'Good morning, Alex' : page}</h1>
+              <h1>{page === 'Overview' ? `Welcome, ${displayName.split(' ')[0]}` : page}</h1>
               <p>
                 {page === 'Overview'
                   ? 'Here’s what’s happening with your herd today.'
@@ -324,29 +347,22 @@ function App() {
               </p>
             </div>
             <div className="heading-actions">
-              <label className="role-picker">
+              <span className="role-picker">
                 <ShieldCheck size={15} />
-                <select
-                  value={role}
-                  aria-label="Demo role"
-                  onChange={(event) => setRole(event.target.value as Role)}
+                {role}
+              </span>
+              {role === 'Admin' && (
+                <button
+                  className="button button-primary"
+                  onClick={() =>
+                    role === 'Admin'
+                      ? setModal('cow')
+                      : notify('Only administrators can register cattle')
+                  }
                 >
-                  <option>Admin</option>
-                  <option>Farmer</option>
-                  <option>Veterinarian</option>
-                </select>
-                <ChevronDown size={13} />
-              </label>
-              <button
-                className="button button-primary"
-                onClick={() =>
-                  role === 'Admin'
-                    ? setModal('cow')
-                    : notify('Only administrators can register cattle')
-                }
-              >
-                <Plus size={16} /> Add cattle
-              </button>
+                  <Plus size={16} /> Add cattle
+                </button>
+              )}
             </div>
           </div>
           {page === 'Overview' && (
@@ -363,7 +379,8 @@ function App() {
               onExport={downloadCsv}
               onAlert={updateAlert}
               online={online}
-              onOnline={() => setOnline(!online)}
+              latest={latest}
+              onOnline={() => refresh().catch(() => notify('Could not refresh status'))}
             />
           )}
           {page === 'Cattle' && (
@@ -375,6 +392,7 @@ function App() {
                 setSelectedCow(id)
                 setPage('Live Monitoring')
               }}
+              canAdd={role === 'Admin'}
               onAdd={() =>
                 role === 'Admin'
                   ? setModal('cow')
@@ -389,7 +407,8 @@ function App() {
               range={range}
               onRange={setRange}
               online={online}
-              onOnline={() => setOnline(!online)}
+              latest={latest}
+              onOnline={() => refresh().catch(() => notify('Could not refresh status'))}
               onExport={downloadCsv}
             />
           )}
@@ -409,19 +428,23 @@ function App() {
             <NotesPage
               role={role}
               notes={notes}
-              onRemove={(id) => setNotes((current) => current.filter((item) => item.id !== id))}
+
               onAdd={() => setModal('notes')}
             />
           )}
           {page === 'Devices' && (
-            <DevicesPage online={online} onOnline={() => setOnline(!online)} />
+            <DevicesPage
+              cattle={cattle}
+              latestByCow={workspace.latestByCow}
+              onRefresh={() => refresh().catch(() => notify('Could not refresh status'))}
+            />
           )}
           {page === 'Settings' && (
             <SettingsPage
               role={role}
               dark={dark}
               onDark={() => setDark(!dark)}
-              onReset={resetDemo}
+              onReset={() => signOut(auth)}
             />
           )}
           <footer className="page-footer">
@@ -431,15 +454,7 @@ function App() {
             </span>
             <span>
               Data refreshes when a collar uploads <span className="footer-sep">·</span>{' '}
-              <button
-                onClick={() =>
-                  notify(
-                    databaseReady
-                      ? 'Sample data saved in this browser'
-                      : 'Local demo database unavailable',
-                  )
-                }
-              >
+              <button onClick={() => notify('Farm data is loaded from Firestore')}>
                 Data status
               </button>
             </span>
@@ -472,8 +487,8 @@ function App() {
             </h2>
             <p>
               {modal === 'cow'
-                ? 'Create a demo record for the selected research farm.'
-                : 'Notes are saved locally in this demo. Connect Firebase for secure shared records.'}
+                ? 'Register a cattle record for this farm.'
+                : 'Notes are saved to this farm in Firestore.'}
             </p>
             <label className="field-label">
               {modal === 'cow' ? 'Cattle name' : 'Observation'}
@@ -522,7 +537,7 @@ function pageDescription(page: Page) {
       Alerts: 'Review incidents and their resolution status.',
       'Veterinary Notes': 'Keep authorized observations with each animal record.',
       Devices: 'Monitor collar assignments and connection health.',
-      Settings: 'Manage preferences for this demo workspace.',
+      Settings: 'Manage your workspace preferences.',
     } as Record<Page, string>
   )[page]
 }

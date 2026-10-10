@@ -4,14 +4,17 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --host 0.0.0.0",
+    "dev": "concurrently -k \"npm:dev:api\" \"npm:dev:web\"",
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "test": "vitest run",
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"server/**/*.ts\" \"api/**/*.ts\" \"tests/**/*.ts\" \"scripts/**/*.mjs\"",
-    "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"server/**/*.ts\" \"api/**/*.ts\" \"tests/**/*.ts\" \"scripts/**/*.mjs\""
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"server/**/*.ts\" \"api/**/*.ts\" \"tests/**/*.ts\" \"scripts/**/*.mjs\"",
+    "dev:web": "vite --host 127.0.0.1",
+    "dev:api": "node --env-file=.env --import tsx server/dev.ts"
   },
   "dependencies": {
+    "@hono/node-server": "^2.1.4",
     "firebase": "^11.10.0",
     "firebase-admin": "^13.0.0",
     "hono": "^4.6.0",
@@ -25,7 +28,9 @@
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^10.0.6",
     "prettier": "^3.9.10",
+    "tsx": "^4.23.15",
     "typescript": "^5.7.2",
     "vite": "^6.0.7",
     "vitest": "^2.1.8"

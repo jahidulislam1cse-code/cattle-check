@@ -1,26 +1,38 @@
-export const isFirebaseConfigured = () =>
-  Boolean(
-    process.env.FIREBASE_PROJECT_ID &&
-    process.env.FIREBASE_CLIENT_EMAIL &&
-    process.env.FIREBASE_PRIVATE_KEY,
-  )
-export async function authenticate(header?: string): Promise<{ uid: string } | null> {
+import { adminAuth, firestore, isFirebaseConfigured } from './firebase'
+
+export { isFirebaseConfigured }
+export type Member = {
+  uid: string
+  email: string
+  displayName: string
+  farmId: string
+  role: 'admin' | 'farmer' | 'veterinarian'
+  assignedCowIds: string[]
+}
+
+export async function authenticate(header?: string): Promise<Member | null> {
   if (!header?.startsWith('Bearer ') || !isFirebaseConfigured()) return null
   try {
-    const { initializeApp, cert, getApps } = await import('firebase-admin/app')
-    const { getAuth } = await import('firebase-admin/auth')
-    const app =
-      getApps()[0] ??
-      initializeApp({
-        credential: cert({
-          projectId: process.env.FIREBASE_PROJECT_ID,
-          clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
-          privateKey: process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n'),
-        }),
-      })
-    const decoded = await getAuth(app).verifyIdToken(header.slice(7), true)
-    return { uid: decoded.uid }
+    const token = await adminAuth().verifyIdToken(header.slice(7), true)
+    const profile = await firestore().doc(`users/${token.uid}`).get()
+    const user = profile.data()
+    if (!user?.farmId || !['admin', 'farmer', 'veterinarian'].includes(user.role)) return null
+    const membership = await firestore().doc(`farms/${user.farmId}/members/${token.uid}`).get()
+    const member = membership.data()
+    if (!member?.active || member.role !== user.role) return null
+    return {
+      uid: token.uid,
+      email: token.email ?? '',
+      displayName: user.displayName ?? token.name ?? token.email ?? 'User',
+      farmId: user.farmId,
+      role: user.role,
+      assignedCowIds: Array.isArray(member.assignedCowIds) ? member.assignedCowIds : [],
+    }
   } catch {
     return null
   }
+}
+
+export function canAccessCow(member: Member, cowId: string) {
+  return member.role === 'admin' || member.assignedCowIds.includes(cowId)
 }

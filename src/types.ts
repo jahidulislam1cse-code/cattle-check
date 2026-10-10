@@ -14,6 +14,7 @@ export type Telemetry = {
   temperature: number | null
   activity: number
   humidity: number | null
+  behavior?: string | null
 }
 export type Alert = {
   id: string
