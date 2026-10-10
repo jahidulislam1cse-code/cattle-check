@@ -54,6 +54,15 @@ describe('API safety and freshness', () => {
     expect(await response.json()).toEqual({ status: 'ok', service: 'cattle-check-api', storage: 'unavailable', mode: 'prototype' })
   })
 
+  it('does not report storage as working from credential presence alone', async () => {
+    process.env.FIREBASE_PROJECT_ID = 'test-project'
+    process.env.FIREBASE_CLIENT_EMAIL = 'test@example.invalid'
+    process.env.FIREBASE_PRIVATE_KEY = 'test-key'
+    const response = await app.request('/api/v1/health')
+    expect(response.status).toBe(200)
+    expect((await response.json()).storage).toBe('unverified')
+  })
+
   it('rejects anonymous access to the user profile', async () => {
     const response = await app.request('/api/v1/me')
     expect(response.status).toBe(401)

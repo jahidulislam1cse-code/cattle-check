@@ -15,7 +15,7 @@ app.use('*', async (context, next) => {
   await next()
 })
 
-app.get('/health', (context) => context.json({ status: 'ok', service: 'cattle-check-api', storage: isFirebaseConfigured() ? 'configured' : 'unavailable', mode: 'prototype' }))
+app.get('/health', (context) => context.json({ status: 'ok', service: 'cattle-check-api', storage: isFirebaseConfigured() ? 'unverified' : 'unavailable', mode: 'prototype' }))
 app.get('/me', async (context) => {
   const user = await authenticate(context.req.header('Authorization'))
   if (!user) return context.json({ error: 'unauthorized' }, 401)

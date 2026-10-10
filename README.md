@@ -16,6 +16,7 @@ Copy `.env.example` to `.env.local` to configure public Firebase web settings an
 ```sh
 bun run build
 bun run test
+python3 -m unittest discover -s tests -p 'test_*.py'
 ```
 
 The Vite dev server serves the UI. Use `vercel dev` to exercise the serverless API adapters locally. `/api/v1/health` reports storage availability; the authenticated API deliberately rejects unprovisioned users/devices. No public user can grant themselves an Admin role.
