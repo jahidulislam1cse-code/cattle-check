@@ -30,7 +30,12 @@ describe('telemetry contract', () => {
   })
 
   it('rejects out-of-range measurements and unknown fields', () => {
-    expect(parseTelemetry({ ...validTelemetry, sensors: { ...validTelemetry.sensors, humidityPercent: 101 } }).success).toBe(false)
+    expect(
+      parseTelemetry({
+        ...validTelemetry,
+        sensors: { ...validTelemetry.sensors, humidityPercent: 101 },
+      }).success,
+    ).toBe(false)
     expect(parseTelemetry({ ...validTelemetry, rumenPh: 6.5 }).success).toBe(false)
   })
 
@@ -51,7 +56,12 @@ describe('API safety and freshness', () => {
   it('exposes minimal health without configuration details', async () => {
     const response = await app.request('/api/v1/health')
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ status: 'ok', service: 'cattle-check-api', storage: 'unavailable', mode: 'prototype' })
+    expect(await response.json()).toEqual({
+      status: 'ok',
+      service: 'cattle-check-api',
+      storage: 'unavailable',
+      mode: 'prototype',
+    })
   })
 
   it('does not report storage as working from credential presence alone', async () => {
@@ -69,7 +79,10 @@ describe('API safety and freshness', () => {
   })
 
   it('rejects unauthenticated collar telemetry', async () => {
-    const response = await app.request('/api/v1/device/telemetry', { method: 'POST', json: validTelemetry })
+    const response = await app.request('/api/v1/device/telemetry', {
+      method: 'POST',
+      json: validTelemetry,
+    })
     expect(response.status).toBe(401)
   })
 })

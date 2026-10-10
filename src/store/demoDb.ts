@@ -1,7 +1,14 @@
-import { sampleAlerts, sampleCattle, sampleTelemetry } from './data'
-import type { Alert, Cow, Role, Telemetry } from './types'
+import { sampleAlerts, sampleCattle, sampleTelemetry } from '../data/demo'
+import type { Alert, Cow, Role, Telemetry } from '../types'
 
-export type DemoNote = { id: string; cow: string; date: string; author: string; text: string; kind: string }
+export type DemoNote = {
+  id: string
+  cow: string
+  date: string
+  author: string
+  text: string
+  kind: string
+}
 export type DemoState = {
   cattle: Cow[]
   alerts: Alert[]
@@ -19,8 +26,22 @@ export function freshDemoState(): DemoState {
     alerts: structuredClone(sampleAlerts),
     telemetry: structuredClone(sampleTelemetry),
     notes: [
-      { id: 'note-1', cow: 'Daisy', date: 'Oct 09, 2026 · 10:42 AM', author: 'Dr. N. Chowdhury', text: 'Routine observation: appetite and movement appeared within expected range during the scheduled visit.', kind: 'Routine check' },
-      { id: 'note-2', cow: 'Clover', date: 'Oct 09, 2026 · 03:15 PM', author: 'Dr. N. Chowdhury', text: 'Follow-up recommended. Demo note only; no examination record is connected.', kind: 'Follow-up' },
+      {
+        id: 'note-1',
+        cow: 'Daisy',
+        date: 'Oct 09, 2026 · 10:42 AM',
+        author: 'Dr. N. Chowdhury',
+        text: 'Routine observation: appetite and movement appeared within expected range during the scheduled visit.',
+        kind: 'Routine check',
+      },
+      {
+        id: 'note-2',
+        cow: 'Clover',
+        date: 'Oct 09, 2026 · 03:15 PM',
+        author: 'Dr. N. Chowdhury',
+        text: 'Follow-up recommended. Demo note only; no examination record is connected.',
+        kind: 'Follow-up',
+      },
     ],
     selectedCow: 'cow-001',
     role: 'Admin',
@@ -51,7 +72,9 @@ export async function saveDemoState(state: DemoState): Promise<void> {
       transaction.oncomplete = () => resolve()
       transaction.onerror = () => reject(transaction.error)
     })
-  } finally { db.close() }
+  } finally {
+    db.close()
+  }
 }
 
 export async function loadDemoState(): Promise<DemoState> {
@@ -63,7 +86,9 @@ export async function loadDemoState(): Promise<DemoState> {
       request.onsuccess = () => resolve(request.result)
       request.onerror = () => reject(request.error)
     })
-  } finally { db.close() }
+  } finally {
+    db.close()
+  }
   if (state) return state
   const seeded = freshDemoState()
   await saveDemoState(seeded)

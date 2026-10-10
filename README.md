@@ -23,6 +23,15 @@ The Vite dev server serves the UI. Use `vercel dev` to exercise the serverless A
 
 The dashboard seeds three cattle, three alerts, 24 hourly sample readings, and two veterinary notes in IndexedDB on first load. Changes to demo cattle, notes, alerts, role, theme, and connection simulation survive a reload. Use **Settings → Reset demo data** to restore the seed.
 
+## Project layout
+
+- `src/App.tsx` holds dashboard state and the application shell; `src/pages/` contains the individual screens.
+- `src/components/` contains shared UI, `src/data/` holds labeled sample data, `src/store/` holds browser demo persistence, and `src/styles/` separates base, shell, dashboard, page, and responsive CSS.
+- `api/index.ts` is the Vercel entry point. `server/app.ts` defines HTTP routes, while `server/auth.ts` and `server/telemetry.ts` hold authentication and telemetry validation.
+- `api/predict.py` is the separate protected Python inference entry point.
+
+Run `npm run format` to format TypeScript, React, CSS, and JavaScript files; `npm run format:check` checks formatting without changing files.
+
 To prepare a separate, clearly labeled Firestore demo farm, load private credentials from a local `.env` and run `node --env-file=.env scripts/seed-demo.mjs` to preview 81 documents. Run `node --env-file=.env scripts/seed-demo.mjs --apply` to write them once Firebase Firestore is enabled and the service account has access. The operation is atomic and skips an existing `DEMO_FARM`. This cloud seed does not turn the browser demo into a shared dashboard or generate real sensor measurements.
 
 ## What works in this prototype
