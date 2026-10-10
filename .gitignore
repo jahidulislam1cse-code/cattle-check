@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.vercel/
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+coverage/
+firebase-debug.log
+service-account*.json
+*.pem
+__pycache__/
+.DS_Store
