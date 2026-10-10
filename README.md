@@ -1,25 +1,24 @@
 # Cattle Check
 
-Cattle Check is a research cattle monitoring dashboard with Firebase Authentication, Firestore-backed farm records, and a role-checked Hono API. The current farm contains **seeded sample data**. No physical collar, validated behavior model, or clinical inference is connected; the interface does not present sample readings as veterinary diagnoses.
+Cattle Check is a research herd dashboard using Firebase Authentication, Firestore, and a role checked Hono API. The seeded farm contains **sample readings**. No physical collar or validated veterinary model is connected.
 
-## Structure
+## Project layout
 
-- `src/App.tsx` holds dashboard state; `src/pages/`, `src/components/`, and `src/styles/` hold the screens, shared UI, and styles.
-- `src/lib/firebase.ts` handles Firebase client sign-in; `src/lib/api.ts` calls the authenticated API.
-- `api/index.ts` is the Vercel entry point. `server/app.ts` defines routes, `server/auth.ts` checks membership, and `server/workspace.ts` reads and writes farm records.
-- `api/predict.py` remains a protected, unavailable research inference endpoint.
-- `scripts/seed-demo.mjs` seeds labeled sample records; `scripts/provision-accounts.mjs` creates the three farm memberships; `scripts/smoke-accounts.mjs` exercises login and role permissions.
+- `src/App.tsx` selects pages and handles record actions. `src/hooks/useFarmWorkspace.ts` manages sign in state and farm refreshes. `src/components/WorkspaceLayout.tsx` owns navigation and the top bar.
+- `src/pages/` holds the Overview, Cattle, Monitoring, Alerts, Notes, Devices, Team, and Settings screens. `src/styles/` holds shared, page, login, and admin styles.
+- `server/routes/` holds API routes. `server/auth.ts` checks farm membership, `server/workspace.ts` handles farm records, `server/staff.ts` handles accounts, and `server/devices.ts` handles collar credentials and uploads. `api/index.ts` is the Vercel entry point.
+- `scripts/seed-demo.mjs` seeds sample records. `scripts/provision-accounts.mjs` provisions the original three accounts. `scripts/smoke-accounts.mjs`, `scripts/smoke-admin.mjs`, and `scripts/smoke-ui.mjs` verify the running system.
 
 ## Run locally
 
-Use Node 22+ and copy `.env.example` to `.env`. Set Firebase web configuration and private Admin credentials in `.env`; it is ignored by Git.
+Use Node 22+ and copy `.env.example` to `.env`. Fill in Firebase web settings and private Admin credentials. Keep `.env` out of Git.
 
 ```sh
 npm install
 npm run dev
 ```
 
-The dashboard runs on `http://127.0.0.1:5173/` and the API runs on `http://127.0.0.1:8787/`. Vite proxies `/api/v1` to the API. All farm pages require Firebase sign-in; there is no browser-only demo mode or role selector. The UI refreshes Firestore data through the API every two minutes, and device status can be refreshed manually.
+The web app runs at `http://127.0.0.1:5173/` and the API at `http://127.0.0.1:8787/`. Vite proxies `/api/v1` to the API. For a different local API port, set `PORT` for the API and `API_PROXY_TARGET` for Vite. All farm pages require Firebase sign in.
 
 ```sh
 npm run build
@@ -28,18 +27,18 @@ python3 -m unittest discover -s tests -p 'test_*.py'
 npm run format:check
 ```
 
-## Seed and provision
+## Farm operations
 
-Run `node --env-file=.env scripts/seed-demo.mjs` for a dry run, then add `--apply` to seed `DEMO_FARM` once. The script creates 81 labeled sample documents and does not overwrite an existing farm.
+Admin can add cattle, create Farmer and Veterinarian accounts, assign cattle, disable account access, register collars, and revoke collars. Team creation returns a randomly generated temporary password once. Share it securely and have the user change it in Settings. Settings also supports display name editing, password change, reset email, dark mode, and sign out.
 
-Set `CATTLE_ACCOUNT_PASSWORD_SUFFIX` only in a private local environment when running `node --env-file=.env scripts/provision-accounts.mjs --apply`. The provisioning script creates `admin@cattlecheck.com`, `farmer@cattlecheck.com`, and `veterinarian@cattlecheck.com`, assigning Admin to the farm and Farmer/Veterinarian to the three seeded cattle. It does not reset existing passwords or overwrite conflicting memberships. Change the initial passwords after handoff.
+A registered collar receives an ID and one time credential. Send readings to `POST /api/v1/device/telemetry` with `X-Device-ID` and `Authorization: Bearer <credential>`. The telemetry JSON contract is in `server/telemetry.ts`. Revoking a collar immediately rejects later uploads. The server stores only a hash of the device credential and checks farm and cattle scope on every user request. Firestore client rules deny direct access.
 
-With both the API and dashboard running, `node --env-file=.env scripts/smoke-accounts.mjs` tests each account and role. This script temporarily creates a cattle record and veterinary note and acknowledges an alert, then cleans up or restores each change. It requires the same private password suffix.
+To seed a fresh farm, run `node --env-file=.env scripts/seed-demo.mjs` for a dry run, then add `--apply`. The seed script does not overwrite an existing farm. The original three accounts can be provisioned using `scripts/provision-accounts.mjs --apply` with a private `CATTLE_ACCOUNT_PASSWORD_SUFFIX` environment variable. It does not reset existing passwords.
 
-The deployed Firestore rules currently deny all direct client access. The API verifies Firebase ID tokens and checks active farm membership and cattle assignments on each request. The Admin SDK is kept server-side.
+With the API running, `scripts/smoke-accounts.mjs` checks existing roles. `scripts/smoke-admin.mjs` creates temporary Farmer and Veterinarian accounts, a cow, and a device; verifies assignment, upload, and revocation; then deletes those temporary records. `scripts/smoke-ui.mjs` uses a local Edge DevTools session to check sign in, navigation, and forms. These scripts require the private account password suffix and should be run only against a test farm.
 
 ## Current limits
 
-Seeded readings and behavior labels are illustrative. The device telemetry and evaluation endpoints still reject unprovisioned devices; collar firmware, push/email notifications, and validated ML inference are not enabled. Firebase web keys are public identifiers, while private Admin credentials must stay outside `VITE_` variables and must never be committed.
+The seeded readings and behavior labels are illustrative. Device registration and telemetry ingestion work, but physical firmware integration, push and email notifications, and validated ML inference are not included. The model endpoint remains unavailable until a validated model is configured. Firebase web keys are public identifiers; Admin credentials must stay server side and outside `VITE_` variables.
 
-See [Cattle_Check_Technical_Specification.md](./Cattle_Check_Technical_Specification.md) for the larger research design and acceptance criteria.
+See [Cattle_Check_Technical_Specification.md](./Cattle_Check_Technical_Specification.md) for the larger research design.

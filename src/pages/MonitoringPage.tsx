@@ -4,8 +4,6 @@ import {
   Activity,
   AlertCircle,
   ArrowRight,
-  CalendarDays,
-  ChevronDown,
   Cloud,
   Download,
   Thermometer,
@@ -24,13 +22,10 @@ import {
 import type { Cow, Telemetry } from '../types'
 import { Metric } from '../components/Metric'
 import { ChartTooltip } from '../components/ChartTooltip'
-import { scaleSeries } from '../utils/scaleSeries'
 
 export function MonitoringPage({
   cow,
   telemetry,
-  range,
-  onRange,
   online,
   latest,
   onOnline,
@@ -38,8 +33,6 @@ export function MonitoringPage({
 }: {
   cow: Cow
   telemetry: Telemetry[]
-  range: string
-  onRange: (value: string) => void
   online: boolean
   latest: LatestState
   onOnline: () => void
@@ -75,13 +68,6 @@ export function MonitoringPage({
             <h2>Activity index</h2>
           </div>
           <div className="chart-tools">
-            <label className="select-wrap">
-              <CalendarDays size={14} />
-              <select value={range} onChange={(event) => onRange(event.target.value)}>
-                <option>24 hours</option>
-              </select>
-              <ChevronDown size={13} />
-            </label>
             <button className="button button-quiet" onClick={onExport}>
               <Download size={15} /> Export CSV
             </button>
@@ -89,16 +75,13 @@ export function MonitoringPage({
         </div>
         <div className="chart-legend">
           <span>
-            <i className="legend-green" /> Activity index · sample
+            <i className="legend-green" /> Activity index
           </span>
-          <span>Range: {range}</span>
+          <span>Latest 24 readings</span>
         </div>
         <div className="activity-chart tall-chart">
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart
-              data={range === '24 hours' ? telemetry : scaleSeries(range, telemetry)}
-              margin={{ top: 8, right: 14, left: -13, bottom: 0 }}
-            >
+            <AreaChart data={telemetry} margin={{ top: 8, right: 14, left: -13, bottom: 0 }}>
               <defs>
                 <linearGradient id="activityFillFull" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="#4b9b82" stopOpacity={0.2} />
@@ -111,7 +94,7 @@ export function MonitoringPage({
                 tickLine={false}
                 axisLine={false}
                 tick={{ fill: 'var(--muted-2)', fontSize: 12 }}
-                interval={range === '24 hours' ? 3 : 0}
+                interval={3}
                 dy={8}
               />
               <YAxis
@@ -139,7 +122,7 @@ export function MonitoringPage({
           label="Ambient temperature"
           value={reading?.temperature?.toFixed(1) ?? '—'}
           unit="°C"
-          note="BME280 candidate · sample"
+          note="{latest?.demo ? 'Seeded sample reading' : 'Device report'}"
           color="amber"
           delta="—"
           trend="up"
@@ -149,7 +132,7 @@ export function MonitoringPage({
           label="Relative humidity"
           value={reading?.humidity?.toString() ?? '—'}
           unit="%"
-          note="BME280 candidate · sample"
+          note="{latest?.demo ? 'Seeded sample reading' : 'Device report'}"
           color="blue"
           delta="—"
           trend="down"
@@ -159,7 +142,7 @@ export function MonitoringPage({
           label="Activity index"
           value={reading?.activity?.toString() ?? '—'}
           unit="/ 100"
-          note="Derived from motion features"
+          note="{latest?.demo ? 'Seeded sample reading' : 'Derived from motion intensity'}"
           color="green"
           delta="—"
           trend="up"
@@ -178,8 +161,9 @@ export function MonitoringPage({
       <div className="info-callout">
         <AlertCircle size={16} />
         <span>
-          Telemetry values are illustrative sample data and do not come from an attached physical
-          collar.
+          {latest?.demo
+            ? 'These readings are seeded examples, not live collar measurements.'
+            : 'Current readings are device reports. They are not a veterinary diagnosis.'}
         </span>
       </div>
     </>

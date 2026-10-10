@@ -6,10 +6,12 @@ export function NotesPage({
   role,
   notes,
   onAdd,
+  canAdd,
 }: {
   role: Role
   notes: (CloudNote & { date: string })[]
   onAdd: () => void
+  canAdd: boolean
 }) {
   return (
     <>
@@ -24,7 +26,7 @@ export function NotesPage({
           <span className="section-kicker">OBSERVATION HISTORY</span>
           <h2>{notes.length} veterinary notes</h2>
         </div>
-        {(role === 'Veterinarian' || role === 'Admin') && (
+        {canAdd && (role === 'Veterinarian' || role === 'Admin') && (
           <button className="button button-primary" onClick={onAdd}>
             <Plus size={15} /> Add note
           </button>

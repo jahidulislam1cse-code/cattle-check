@@ -1,5 +1,6 @@
 import { firestore } from './firebase'
 import { canAccessCow, type Member } from './auth'
+import { isStale } from './telemetry'
 
 const db = () => firestore()
 const asIso = (value: any) => value?.toDate?.()?.toISOString?.() ?? null
@@ -38,15 +39,15 @@ export async function readWorkspace(member: Member) {
       const root = cow.ref
       const [latest, telemetry, alertDocs, noteDocs] = await Promise.all([
         root.collection('latest').doc('state').get(),
-        root.collection('telemetry').orderBy('collectedAt', 'desc').limit(24).get(),
+        root.collection('telemetry').orderBy('receivedAt', 'desc').limit(24).get(),
         root.collection('alerts').orderBy('createdAt', 'desc').limit(50).get(),
         root.collection('veterinaryNotes').orderBy('createdAt', 'desc').limit(50).get(),
       ])
       const state = latest.data()
       latestByCow[cow.id] = state
         ? {
-            collectedAt: asIso(state.collectedAt),
-            online: state.online === true,
+            collectedAt: asIso(state.collectedAt ?? state.receivedAt),
+            online: state.demo !== true && !isStale(state.receivedAt?.toMillis?.() ?? null),
             behavior: state.behavior?.label ?? null,
             sensors: state.sensors ?? {},
             device: state.device ?? {},
@@ -56,7 +57,7 @@ export async function readWorkspace(member: Member) {
       telemetryByCow[cow.id] = telemetry.docs.reverse().map((doc) => {
         const item = doc.data()
         return {
-          time: formatTime(item.collectedAt),
+          time: formatTime(item.collectedAt ?? item.receivedAt),
           temperature: item.sensors?.ambientTemperatureC ?? null,
           activity: Math.round((item.sensors?.motionIntensity ?? 0) * 100),
           humidity: item.sensors?.humidityPercent ?? null,

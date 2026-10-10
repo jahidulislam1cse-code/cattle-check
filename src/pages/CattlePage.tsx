@@ -1,11 +1,4 @@
-import {
-  AlertCircle,
-  ArrowRight,
-  ChevronRight,
-  Download,
-  Search,
-  SlidersHorizontal,
-} from 'lucide-react'
+import { AlertCircle, ChevronRight, Search } from 'lucide-react'
 import type { Cow } from '../types'
 import { CowGlyph } from '../components/CowGlyph'
 
@@ -14,15 +7,11 @@ export function CattlePage({
   search,
   onSearch,
   onSelect,
-  onAdd,
-  canAdd,
 }: {
   cattle: Cow[]
   search: string
   onSearch: (value: string) => void
   onSelect: (id: string) => void
-  onAdd: () => void
-  canAdd: boolean
 }) {
   return (
     <>
@@ -36,12 +25,6 @@ export function CattlePage({
               placeholder="Search by name or tag…"
             />
           </label>
-          <button className="button button-quiet filter-button">
-            <SlidersHorizontal size={15} /> Filters
-          </button>
-          <button className="button button-quiet filter-button">
-            <Download size={15} /> Export
-          </button>
         </div>
         <div className="table-wrap">
           <table>
@@ -57,7 +40,7 @@ export function CattlePage({
             </thead>
             <tbody>
               {cattle.map((item, index) => (
-                <tr key={item.id} onClick={() => onSelect(item.id)}>
+                <tr key={item.id}>
                   <td>
                     <div className="table-cow">
                       <div className={`cow-avatar cow-avatar-${(index % 3) + 1}`}>
@@ -79,7 +62,13 @@ export function CattlePage({
                     </span>
                   </td>
                   <td>
-                    <ChevronRight size={16} />
+                    <button
+                      className="icon-btn"
+                      aria-label={`Monitor ${item.name}`}
+                      onClick={() => onSelect(item.id)}
+                    >
+                      <ChevronRight size={16} />
+                    </button>
                   </td>
                 </tr>
               ))}
@@ -102,11 +91,6 @@ export function CattlePage({
         <span>
           Records are stored in Firestore. Access follows your farm membership and assigned cattle.
         </span>
-        {canAdd && (
-          <button onClick={onAdd}>
-            Add a record <ArrowRight size={14} />
-          </button>
-        )}
       </div>
     </>
   )

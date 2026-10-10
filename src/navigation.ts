@@ -1,14 +1,12 @@
 import {
   Activity,
   Bell,
-  ClipboardList,
   FileText,
   HeartPulse,
   LayoutDashboard,
-  Leaf,
   Settings,
+  ShieldCheck,
   Wifi,
-  Zap,
 } from 'lucide-react'
 import type { Page } from './types'
 
@@ -20,9 +18,6 @@ export const navGroups: { label: string; items: { name: Page; icon: typeof Layou
         { name: 'Overview', icon: LayoutDashboard },
         { name: 'Cattle', icon: HeartPulse },
         { name: 'Live Monitoring', icon: Activity },
-        { name: 'Activity & Rumination', icon: Leaf },
-        { name: 'ML Insights', icon: Zap },
-        { name: 'Analytics', icon: ClipboardList },
       ],
     },
     {
@@ -31,6 +26,7 @@ export const navGroups: { label: string; items: { name: Page; icon: typeof Layou
         { name: 'Alerts', icon: Bell },
         { name: 'Veterinary Notes', icon: FileText },
         { name: 'Devices', icon: Wifi },
+        { name: 'Team', icon: ShieldCheck },
         { name: 'Settings', icon: Settings },
       ],
     },

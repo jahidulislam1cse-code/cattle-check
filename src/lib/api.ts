@@ -32,6 +32,23 @@ export type Workspace = {
   telemetryByCow: Record<string, Telemetry[]>
   latestByCow: Record<string, LatestState>
 }
+export type StaffMember = {
+  uid: string
+  email: string
+  displayName: string
+  role: 'admin' | 'farmer' | 'veterinarian'
+  active: boolean
+  assignedCowIds: string[]
+}
+export type RegisteredDevice = {
+  id: string
+  cowId: string
+  label: string
+  status: 'active' | 'revoked'
+  createdAt: string | null
+  lastSeenAt: string | null
+  firmwareVersion: string | null
+}
 
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   const user = auth.currentUser
@@ -45,6 +62,9 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
       ...options.headers,
     },
   })
-  if (!response.ok) throw new Error(`Request failed (${response.status})`)
+  if (!response.ok) {
+    const details = (await response.json().catch(() => ({}))) as { error?: string }
+    throw new Error(details.error?.replace(/_/g, ' ') || `Request failed (${response.status})`)
+  }
   return response.json()
 }
