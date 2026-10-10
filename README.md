@@ -1,6 +1,6 @@
 # Cattle Check
 
-Responsive research prototype for a smart cattle collar dashboard. The frontend includes a clearly labeled sample-data demo; Firebase-backed identity and persistence remain disabled until the project owner configures Firebase and trusted server credentials.
+Responsive research prototype for a smart cattle collar dashboard. The frontend includes a clearly labeled sample-data demo saved in this browser with IndexedDB. Firebase-backed identity and shared persistence require the project owner to enable Firebase services and provision trusted identities.
 
 ## Run locally
 
@@ -21,6 +21,10 @@ python3 -m unittest discover -s tests -p 'test_*.py'
 
 The Vite dev server serves the UI. Use `vercel dev` to exercise the serverless API adapters locally. `/api/v1/health` reports storage availability; the authenticated API deliberately rejects unprovisioned users/devices. No public user can grant themselves an Admin role.
 
+The dashboard seeds three cattle, three alerts, 24 hourly sample readings, and two veterinary notes in IndexedDB on first load. Changes to demo cattle, notes, alerts, role, theme, and connection simulation survive a reload. Use **Settings → Reset demo data** to restore the seed.
+
+To prepare a separate, clearly labeled Firestore demo farm, load private credentials from a local `.env` and run `node --env-file=.env scripts/seed-demo.mjs` to preview 81 documents. Run `node --env-file=.env scripts/seed-demo.mjs --apply` to write them once Firebase Firestore is enabled and the service account has access. The operation is atomic and skips an existing `DEMO_FARM`. This cloud seed does not turn the browser demo into a shared dashboard or generate real sensor measurements.
+
 ## What works in this prototype
 
 - Responsive dashboard pages for Overview, Cattle, Live Monitoring, Activity & Rumination, ML Insights, Analytics, Alerts, Veterinary Notes, Devices, and Settings.
@@ -32,7 +36,7 @@ The Vite dev server serves the UI. Use `vercel dev` to exercise the serverless A
 
 ## Not enabled
 
-There is no Firebase project configuration, service account, provisioned account/device, physical collar, sensor-validated data, trained behavior model, compatible clinical dataset, FCM VAPID key, or verified email sender in this repository. Consequently, authentication, shared Firestore records, live ingestion, push/email delivery, and cloud predictions are not represented as working features. The admin route is intentionally nonfunctional until membership provisioning exists.
+This repository has no provisioned account/device, physical collar, sensor-validated data, trained behavior model, or compatible clinical dataset. Local `.env` values are ignored by Git. Authentication, shared Firestore dashboard records, live ingestion, push/email delivery, and cloud predictions are not represented as working features. The admin route is intentionally nonfunctional until membership provisioning exists.
 
 The demo role selector is only a UI preview. It is not authentication or an access-control boundary. Never use it to protect production data.
 
