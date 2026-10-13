@@ -67,6 +67,8 @@ Admins can add cattle, create Farmer and Veterinarian accounts, assign cattle, d
 
 Registered collars upload to `POST /api/v1/device/telemetry` with `X-Device-ID` and `Authorization: Bearer <credential>`. The JSON contract is in `backend/src/validators/telemetry.schema.ts`. Device credentials are stored as hashes; revoked devices cannot upload. Firestore client rules deny direct database access.
 
+To continuously simulate a collar, put its ID and one-time credential in `COLLAR_DEVICE_ID` and `COLLAR_DEVICE_SECRET` in `.env`, start the app with `npm run dev`, then run `npm run send:telemetry` in another terminal. It sends synthetic readings to Firestore every 10 seconds until you press Ctrl+C. Set `COLLAR_INTERVAL_SECONDS` in `.env` to change the interval. This creates test readings for that collar's cow.
+
 To seed a fresh farm, run `node --env-file=.env scripts/seed-demo.mjs` for a dry run, then add `--apply`. Existing farms are not overwritten. Provision the original accounts using `scripts/provision-accounts.mjs --apply` with a private `CATTLE_ACCOUNT_PASSWORD_SUFFIX`. Existing passwords are not reset.
 
 With the API running, `scripts/smoke-accounts.mjs` checks the existing roles. `scripts/smoke-admin.mjs` tests temporary accounts, cattle assignment, telemetry, and revocation, then deletes its temporary records. Run these only against a test farm. `scripts/smoke-ui.mjs` checks the dashboard using an Edge DevTools session on port 9222; `CATTLE_UI_URL` can select a dashboard URL or port.
