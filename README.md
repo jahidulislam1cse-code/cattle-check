@@ -59,7 +59,7 @@ npm run format:check
 
 ## Deploy to Vercel
 
-Import this repository with **Root Directory `.`**. The committed `vercel.json` selects Vite, runs `npm ci` and `npm run build`, serves `dist/`, routes `/api/v1/*` into the Node function, and keeps `/api/predict` as a Python function. Add the values from `.env.example` to the Vercel project environment before building. Follow [the deployment guide](docs/deployment.md) for the complete settings and verification steps.
+Import this repository with **Root Directory `.`**. The committed `vercel.json` selects Vite, runs `npm ci` and `npm run build`, serves `dist/`, and routes `/api/v1/*` into the Node function. Vercel discovers the Python handler in `api/predict.py` from its `.py` entry point. Add the values from `.env.example` to the Vercel project environment before building. Follow [the deployment guide](docs/deployment.md) for the complete settings and verification steps.
 
 ## Farm operations
 

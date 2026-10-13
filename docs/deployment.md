@@ -1,6 +1,6 @@
 # Deploy to Vercel
 
-Deploy the frontend and backend as **one Vercel project** from the repository root. The root `api/` directory exposes the functions, and `vercel.json` configures the frontend build and routing. This follows Vercel's [Vite function setup](https://vercel.com/docs/frameworks/frontend/vite) and [Node function entry points](https://vercel.com/docs/functions/runtimes/node-js).
+Deploy the frontend and backend as **one Vercel project** from the repository root. The root `api/` directory exposes the functions, and `vercel.json` configures the frontend build and routing. This follows Vercel's [Vite function setup](https://vercel.com/docs/frameworks/frontend/vite), [Node function entry points](https://vercel.com/docs/functions/runtimes/node-js), and [Python function entry points](https://vercel.com/docs/functions/runtimes/python).
 
 ## Project settings
 
@@ -40,7 +40,7 @@ Vite substitutes `VITE_*` variables during the build, so redeploy after changing
 ## Routing
 
 - `/api/v1/*` is rewritten to the shared Node function in `api/index.ts`.
-- `/api/predict` remains a Python function. Its local implementation is included in the function bundle through `includeFiles`.
+- `/api/predict` is discovered as a Python function from `api/predict.py`. Vercel bundles the imported backend module with the handler.
 - Frontend navigation falls back to `dist/index.html`.
 - The frontend fallback excludes `/api` paths, so missing API URLs do not return the dashboard HTML.
 
