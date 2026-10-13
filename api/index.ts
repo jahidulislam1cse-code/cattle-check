@@ -1,4 +1,4 @@
-// Vercel entry point. Route handlers and contracts live in server/.
-export { default } from '../server/app'
-export { parseTelemetry, telemetryRecordId, isStale } from '../server/telemetry'
-export type { TelemetryPayload } from '../server/telemetry'
+// Vercel function entry. HTTP routing and MVC modules live in backend/.
+import app from '../backend/src/app'
+
+export default { fetch: app.fetch }

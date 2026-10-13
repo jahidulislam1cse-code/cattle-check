@@ -5,13 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "concurrently -k \"npm:dev:api\" \"npm:dev:web\"",
-    "build": "tsc -b && vite build",
-    "preview": "vite preview --host 0.0.0.0",
-    "test": "vitest run",
-    "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"server/**/*.ts\" \"api/**/*.ts\" \"tests/**/*.ts\" \"scripts/**/*.mjs\"",
-    "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"server/**/*.ts\" \"api/**/*.ts\" \"tests/**/*.ts\" \"scripts/**/*.mjs\"",
-    "dev:web": "vite --host 127.0.0.1",
-    "dev:api": "node --env-file=.env --import tsx server/dev.ts"
+    "dev:web": "vite --config frontend/vite.config.ts --host 127.0.0.1",
+    "dev:api": "node --env-file=.env --import tsx backend/src/server.ts",
+    "build": "npm run typecheck && vite build --config frontend/vite.config.ts",
+    "typecheck": "tsc --noEmit -p frontend/tsconfig.json && tsc --noEmit -p backend/tsconfig.json",
+    "preview": "vite preview --config frontend/vite.config.ts --host 127.0.0.1",
+    "test": "vitest run --config vitest.config.ts",
+    "format": "prettier --write \"frontend/**/*.{ts,tsx,css}\" \"backend/**/*.ts\" \"api/**/*.ts\" \"scripts/**/*.mjs\" \"*.{json,ts}\"",
+    "format:check": "prettier --check \"frontend/**/*.{ts,tsx,css}\" \"backend/**/*.ts\" \"api/**/*.ts\" \"scripts/**/*.mjs\" \"*.{json,ts}\""
   },
   "dependencies": {
     "@hono/node-server": "^2.1.4",
@@ -33,6 +34,10 @@
     "tsx": "^4.23.15",
     "typescript": "^5.7.2",
     "vite": "^6.0.7",
-    "vitest": "^2.1.8"
+    "vitest": "^2.1.8",
+    "@types/node": "^22.0.0"
+  },
+  "engines": {
+    "node": "22.x"
   }
 }

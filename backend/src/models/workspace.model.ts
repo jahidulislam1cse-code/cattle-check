@@ -1,6 +1,7 @@
-import { firestore } from './firebase'
-import { canAccessCow, type Member } from './auth'
-import { isStale } from './telemetry'
+import { firestore } from '../config/firebase'
+import type { Member } from '../types/member'
+import { canAccessCow } from '../utils/permissions'
+import { isStale } from '../utils/telemetry'
 
 const db = () => firestore()
 const asIso = (value: any) => value?.toDate?.()?.toISOString?.() ?? null

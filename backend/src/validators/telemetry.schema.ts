@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-const telemetrySchema = z
+export const telemetrySchema = z
   .object({
     schemaVersion: z.literal(1),
     bootId: z.string().min(8).max(80),
@@ -32,10 +32,3 @@ const telemetrySchema = z
 
 export type TelemetryPayload = z.infer<typeof telemetrySchema>
 export const parseTelemetry = (value: unknown) => telemetrySchema.safeParse(value)
-export const telemetryRecordId = (
-  deviceId: string,
-  payload: Pick<TelemetryPayload, 'bootId' | 'sequence'>,
-) =>
-  `${deviceId}_${payload.bootId}_${payload.sequence}`.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 180)
-export const isStale = (lastReceivedMs: number | null, nowMs = Date.now(), thresholdMs = 180_000) =>
-  lastReceivedMs === null || nowMs - lastReceivedMs > thresholdMs

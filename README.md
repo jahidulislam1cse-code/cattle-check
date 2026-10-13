@@ -1,44 +1,76 @@
 # Cattle Check
 
-Cattle Check is a research herd dashboard using Firebase Authentication, Firestore, and a role checked Hono API. The seeded farm contains **sample readings**. No physical collar or validated veterinary model is connected.
+React herd dashboard with Firebase Authentication, Firestore, and a Hono API organized using MVC. Frontend and backend sources are separate; one root package and lockfile install and deploy the whole application.
 
-## Project layout
+## Folder structure
 
-- `src/App.tsx` selects pages and handles record actions. `src/hooks/useFarmWorkspace.ts` manages sign in state and farm refreshes. `src/components/WorkspaceLayout.tsx` owns navigation and the top bar.
-- `src/pages/` holds the Overview, Cattle, Monitoring, Alerts, Notes, Devices, Team, and Settings screens. `src/styles/` holds shared, page, login, and admin styles.
-- `server/routes/` holds API routes. `server/auth.ts` checks farm membership, `server/workspace.ts` handles farm records, `server/staff.ts` handles accounts, and `server/devices.ts` handles collar credentials and uploads. `api/index.ts` is the Vercel entry point.
-- `scripts/seed-demo.mjs` seeds sample records. `scripts/provision-accounts.mjs` provisions the original three accounts. `scripts/smoke-accounts.mjs`, `scripts/smoke-admin.mjs`, and `scripts/smoke-ui.mjs` verify the running system.
+```text
+frontend/
+  src/
+    components/        Shared UI and layout
+    pages/             Dashboard views
+    hooks/             Frontend state and data loading
+    lib/               API client and Firebase browser SDK
+    styles/            UI styles
+  index.html
+  vite.config.ts
+  tsconfig.json
+backend/
+  src/
+    config/            Firebase Admin SDK configuration
+    routes/            URLs, methods, and middleware order
+    middleware/        Authentication, permissions, validation, errors, headers
+    controllers/       HTTP request and response handlers
+    models/            Firestore persistence and domain operations
+    services/          Token verification and authentication orchestration
+    validators/        Request schemas
+    types/             Shared backend types
+    utils/             Permissions and telemetry helpers
+    app.ts             Application composition; no listening server
+    server.ts          Local development server
+  ml/                  Protected Python inference implementation
+  tests/               API and Python regression tests
+api/                   Thin Vercel function entry points
+scripts/               Seed, account provisioning, and live smoke checks
+docs/                  Architecture and Vercel deployment instructions
+```
+
+Request flow: **route → middleware → controller → model → controller response**. Authentication verifies Firebase tokens and active farm membership on each request. Device uploads use registered device credentials. The React frontend is the view layer. See [architecture](docs/architecture.md) for boundaries and [Vercel deployment](docs/deployment.md) for setup.
 
 ## Run locally
 
-Use Node 22+ and copy `.env.example` to `.env`. Fill in Firebase web settings and private Admin credentials. Keep `.env` out of Git.
+Use Node **22.x**. From the repository root:
 
 ```sh
-npm install
+npm ci
+cp .env.example .env
+# Fill in Firebase web configuration and private Admin credentials in .env.
 npm run dev
 ```
 
-The web app runs at `http://127.0.0.1:5173/` and the API at `http://127.0.0.1:8787/`. Vite proxies `/api/v1` to the API. For a different local API port, set `PORT` for the API and `API_PROXY_TARGET` for Vite. All farm pages require Firebase sign in.
+Dashboard: `http://127.0.0.1:5173/`. API: `http://127.0.0.1:8787/api/v1`. Vite loads `.env` from the root and proxies API requests. `npm run dev:web` and `npm run dev:api` run each part independently.
 
 ```sh
-npm run build
-npm test
-python3 -m unittest discover -s tests -p 'test_*.py'
+npm run build           # Checks both frontend and backend, then outputs dist/
+npm test                # API contracts and MVC authorization regression checks
+python3 -m unittest discover -s backend/tests -p 'test_*.py'
 npm run format:check
 ```
 
+## Deploy to Vercel
+
+Import this repository with **Root Directory `.`**. The committed `vercel.json` selects Vite, runs `npm ci` and `npm run build`, serves `dist/`, routes `/api/v1/*` into the Node function, and keeps `/api/predict` as a Python function. Add the values from `.env.example` to the Vercel project environment before building. Follow [the deployment guide](docs/deployment.md) for the complete settings and verification steps.
+
 ## Farm operations
 
-Admin can add cattle, create Farmer and Veterinarian accounts, assign cattle, disable account access, register collars, and revoke collars. Team creation returns a randomly generated temporary password once. Share it securely and have the user change it in Settings. Settings also supports display name editing, password change, reset email, dark mode, and sign out.
+Admins can add cattle, create Farmer and Veterinarian accounts, assign cattle, disable account access, register collars, and revoke collars. Account creation returns a temporary password once; users can change it in Settings. Settings also supports profile editing, password reset, appearance, and sign out.
 
-A registered collar receives an ID and one time credential. Send readings to `POST /api/v1/device/telemetry` with `X-Device-ID` and `Authorization: Bearer <credential>`. The telemetry JSON contract is in `server/telemetry.ts`. Revoking a collar immediately rejects later uploads. The server stores only a hash of the device credential and checks farm and cattle scope on every user request. Firestore client rules deny direct access.
+Registered collars upload to `POST /api/v1/device/telemetry` with `X-Device-ID` and `Authorization: Bearer <credential>`. The JSON contract is in `backend/src/validators/telemetry.schema.ts`. Device credentials are stored as hashes; revoked devices cannot upload. Firestore client rules deny direct database access.
 
-To seed a fresh farm, run `node --env-file=.env scripts/seed-demo.mjs` for a dry run, then add `--apply`. The seed script does not overwrite an existing farm. The original three accounts can be provisioned using `scripts/provision-accounts.mjs --apply` with a private `CATTLE_ACCOUNT_PASSWORD_SUFFIX` environment variable. It does not reset existing passwords.
+To seed a fresh farm, run `node --env-file=.env scripts/seed-demo.mjs` for a dry run, then add `--apply`. Existing farms are not overwritten. Provision the original accounts using `scripts/provision-accounts.mjs --apply` with a private `CATTLE_ACCOUNT_PASSWORD_SUFFIX`. Existing passwords are not reset.
 
-With the API running, `scripts/smoke-accounts.mjs` checks existing roles. `scripts/smoke-admin.mjs` creates temporary Farmer and Veterinarian accounts, a cow, and a device; verifies assignment, upload, and revocation; then deletes those temporary records. `scripts/smoke-ui.mjs` uses a local Edge DevTools session to check sign in, navigation, and forms. These scripts require the private account password suffix and should be run only against a test farm.
+With the API running, `scripts/smoke-accounts.mjs` checks the existing roles. `scripts/smoke-admin.mjs` tests temporary accounts, cattle assignment, telemetry, and revocation, then deletes its temporary records. Run these only against a test farm. `scripts/smoke-ui.mjs` checks the dashboard using an Edge DevTools session on port 9222; `CATTLE_UI_URL` can select a dashboard URL or port.
 
-## Current limits
+## Research status
 
-The seeded readings and behavior labels are illustrative. Device registration and telemetry ingestion work, but physical firmware integration, push and email notifications, and validated ML inference are not included. The model endpoint remains unavailable until a validated model is configured. Firebase web keys are public identifiers; Admin credentials must stay server side and outside `VITE_` variables.
-
-See [Cattle_Check_Technical_Specification.md](./Cattle_Check_Technical_Specification.md) for the larger research design.
+The seeded readings are examples. Physical collar integration, notification delivery, and a validated veterinary model are still required for the larger research system. The Python inference endpoint remains protected and reports unavailable. See [the technical specification](Cattle_Check_Technical_Specification.md).

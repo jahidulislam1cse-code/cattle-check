@@ -1,0 +1,20 @@
+import type { AppContext } from '../types/http'
+import * as Device from '../models/device.model'
+import { body } from '../middleware/validation.middleware'
+import { deviceSchema } from '../validators/device.schema'
+import { telemetrySchema } from '../validators/telemetry.schema'
+
+export const list = async (context: AppContext) =>
+  context.json({ devices: await Device.listDevices(context.get('member')) })
+export const register = async (context: AppContext) =>
+  context.json(await Device.registerDevice(context.get('member'), body(context, deviceSchema)), 201)
+export const revoke = async (context: AppContext) => {
+  await Device.revokeDevice(context.get('member'), context.req.param('id')!)
+  return context.json({ status: 'revoked' })
+}
+export const ingest = async (context: AppContext) => {
+  const { id, credential } = context.get('deviceCredentials')
+  return context.json(await Device.ingestTelemetry(id, credential, body(context, telemetrySchema)))
+}
+export const evaluate = (context: AppContext) =>
+  context.json({ status: 'unavailable', reason: 'A validated model is not configured.' }, 503)

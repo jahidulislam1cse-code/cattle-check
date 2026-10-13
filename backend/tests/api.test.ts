@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import app, { isStale, parseTelemetry, telemetryRecordId } from '../api/index'
+import app from '../src/app'
+import { isStale, telemetryRecordId } from '../src/utils/telemetry'
+import { parseTelemetry } from '../src/validators/telemetry.schema'
 
 const validTelemetry = {
   schemaVersion: 1,
@@ -81,7 +83,8 @@ describe('API safety and freshness', () => {
   it('rejects unauthenticated collar telemetry', async () => {
     const response = await app.request('/api/v1/device/telemetry', {
       method: 'POST',
-      json: validTelemetry,
+      body: JSON.stringify(validTelemetry),
+      headers: { 'Content-Type': 'application/json' },
     })
     expect(response.status).toBe(401)
   })

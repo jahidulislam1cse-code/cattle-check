@@ -1,8 +1,9 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { FieldValue, Timestamp } from 'firebase-admin/firestore'
-import { firestore } from './firebase'
-import { telemetryRecordId, type TelemetryPayload } from './telemetry'
-import type { Member } from './auth'
+import { firestore } from '../config/firebase'
+import type { TelemetryPayload } from '../validators/telemetry.schema'
+import { telemetryRecordId } from '../utils/telemetry'
+import type { Member } from '../types/member'
 
 const db = () => firestore()
 const digest = (secret: string) => createHash('sha256').update(secret).digest('hex')

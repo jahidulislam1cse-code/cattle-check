@@ -27,7 +27,11 @@ for (const role of ['admin', 'farmer', 'veterinarian']) {
     throw new Error(`${role} API failed: /me ${me.status}, /workspace ${workspace.status}`)
   const profile = await me.json()
   const data = await workspace.json()
-  if (profile.role !== role || data.user.role !== role || data.cattle.length !== 3)
+  if (
+    profile.role !== role ||
+    data.user.role !== role ||
+    (role !== 'admin' && data.cattle.some((cow) => !profile.assignedCowIds.includes(cow.id)))
+  )
     throw new Error(`${role} membership or cattle scope is wrong`)
   const cattleWrite = await fetch(`${base}/cattle`, {
     method: 'POST',

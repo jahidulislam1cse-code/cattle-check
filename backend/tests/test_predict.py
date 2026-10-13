@@ -7,7 +7,8 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from api.predict import handler
+from backend.ml.predict import handler
+from api.predict import handler as vercel_handler
 
 
 class PredictEndpointTests(TestCase):
@@ -44,6 +45,9 @@ class PredictEndpointTests(TestCase):
         self.assertEqual(status, 503)
         self.assertEqual(payload["status"], "unavailable")
         self.assertFalse(payload["diagnosis"])
+
+    def test_vercel_entry_exports_backend_handler(self):
+        self.assertIs(vercel_handler, handler)
 
     def test_get_is_not_allowed(self):
         self.assertEqual(self.request(method="GET")[0], 405)
