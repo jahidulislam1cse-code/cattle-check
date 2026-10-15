@@ -1,8 +1,13 @@
-import type { AppContext } from '../types/http'
-import * as Workspace from '../models/workspace.model'
-import { updateProfile } from '../models/staff.model'
-import { body } from '../middleware/validation.middleware'
-import { profileSchema, cowSchema, noteSchema, alertSchema } from '../validators/workspace.schema'
+import type { AppContext } from '../types/http.ts'
+import * as Workspace from '../models/workspace.model.ts'
+import { updateProfile } from '../models/staff.model.ts'
+import { body } from '../middleware/validation.middleware.ts'
+import {
+  profileSchema,
+  cowSchema,
+  noteSchema,
+  alertSchema,
+} from '../validators/workspace.schema.ts'
 
 export const me = (context: AppContext) => context.json(context.get('member'))
 export const updateMe = async (context: AppContext) =>

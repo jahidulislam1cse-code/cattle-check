@@ -1,6 +1,6 @@
-import { adminAuth, isFirebaseConfigured } from '../config/firebase'
-import { findActiveMember } from '../models/member.model'
-import type { Member } from '../types/member'
+import { adminAuth, isFirebaseConfigured } from '../config/firebase.ts'
+import { findActiveMember } from '../models/member.model.ts'
+import type { Member } from '../types/member.ts'
 
 export async function authenticate(header?: string): Promise<Member | null> {
   if (!header?.startsWith('Bearer ') || !isFirebaseConfigured()) return null

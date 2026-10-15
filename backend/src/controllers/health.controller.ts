@@ -1,5 +1,5 @@
-import { isFirebaseConfigured } from '../config/firebase'
-import type { AppContext } from '../types/http'
+import { isFirebaseConfigured } from '../config/firebase.ts'
+import type { AppContext } from '../types/http.ts'
 
 export const health = (context: AppContext) =>
   context.json({

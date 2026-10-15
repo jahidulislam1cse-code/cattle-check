@@ -1,9 +1,9 @@
 import { Hono } from 'hono'
-import type { AppEnv } from '../types/http'
-import { health } from '../controllers/health.controller'
-import workspaceRoutes from './workspace.routes'
-import staffRoutes from './staff.routes'
-import { deviceRoutes, telemetryRoutes } from './device.routes'
+import type { AppEnv } from '../types/http.ts'
+import { health } from '../controllers/health.controller.ts'
+import workspaceRoutes from './workspace.routes.ts'
+import staffRoutes from './staff.routes.ts'
+import { deviceRoutes, telemetryRoutes } from './device.routes.ts'
 
 const routes = new Hono<AppEnv>()
 routes.get('/health', health)

@@ -1,7 +1,7 @@
-import type { AppContext } from '../types/http'
-import * as Staff from '../models/staff.model'
-import { body } from '../middleware/validation.middleware'
-import { newStaffSchema, staffUpdateSchema } from '../validators/staff.schema'
+import type { AppContext } from '../types/http.ts'
+import * as Staff from '../models/staff.model.ts'
+import { body } from '../middleware/validation.middleware.ts'
+import { newStaffSchema, staffUpdateSchema } from '../validators/staff.schema.ts'
 
 export const list = async (context: AppContext) =>
   context.json({ staff: await Staff.listStaff(context.get('member')) })

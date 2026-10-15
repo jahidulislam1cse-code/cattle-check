@@ -1,9 +1,9 @@
 import { Hono } from 'hono'
-import type { AppEnv } from '../types/http'
-import * as controller from '../controllers/staff.controller'
-import { requireMember, requireAdmin } from '../middleware/auth.middleware'
-import { validateBody, validateUid } from '../middleware/validation.middleware'
-import { newStaffSchema, staffUpdateSchema } from '../validators/staff.schema'
+import type { AppEnv } from '../types/http.ts'
+import * as controller from '../controllers/staff.controller.ts'
+import { requireMember, requireAdmin } from '../middleware/auth.middleware.ts'
+import { validateBody, validateUid } from '../middleware/validation.middleware.ts'
+import { newStaffSchema, staffUpdateSchema } from '../validators/staff.schema.ts'
 
 const routes = new Hono<AppEnv>()
 routes.use('*', requireMember, requireAdmin)

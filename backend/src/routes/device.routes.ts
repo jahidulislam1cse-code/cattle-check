@@ -1,14 +1,14 @@
 import { Hono } from 'hono'
-import type { AppEnv } from '../types/http'
-import * as controller from '../controllers/device.controller'
+import type { AppEnv } from '../types/http.ts'
+import * as controller from '../controllers/device.controller.ts'
 import {
   requireMember,
   requireAdmin,
   requireDeviceCredentials,
-} from '../middleware/auth.middleware'
-import { validateBody, validateIds } from '../middleware/validation.middleware'
-import { deviceSchema, revokeDeviceSchema } from '../validators/device.schema'
-import { telemetrySchema } from '../validators/telemetry.schema'
+} from '../middleware/auth.middleware.ts'
+import { validateBody, validateIds } from '../middleware/validation.middleware.ts'
+import { deviceSchema, revokeDeviceSchema } from '../validators/device.schema.ts'
+import { telemetrySchema } from '../validators/telemetry.schema.ts'
 
 export const deviceRoutes = new Hono<AppEnv>()
 deviceRoutes.use('*', requireMember)

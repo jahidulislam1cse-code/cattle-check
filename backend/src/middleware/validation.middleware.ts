@@ -1,6 +1,6 @@
 import { createMiddleware } from 'hono/factory'
 import type { ZodTypeAny, z } from 'zod'
-import type { AppContext, AppEnv } from '../types/http'
+import type { AppContext, AppEnv } from '../types/http.ts'
 
 export function validateBody(schema: ZodTypeAny, includeIssues = false) {
   return createMiddleware<AppEnv>(async (context, next) => {

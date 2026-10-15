@@ -1,5 +1,5 @@
-import { firestore } from '../config/firebase'
-import type { Member } from '../types/member'
+import { firestore } from '../config/firebase.ts'
+import type { Member } from '../types/member.ts'
 
 export async function findActiveMember(
   uid: string,

@@ -1,6 +1,6 @@
 import type { ErrorHandler } from 'hono'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
-import type { AppEnv } from '../types/http'
+import type { AppEnv } from '../types/http.ts'
 
 const statusByCode: Record<string, ContentfulStatusCode> = {
   unauthorized: 401,

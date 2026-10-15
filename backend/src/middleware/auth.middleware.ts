@@ -1,7 +1,7 @@
 import { createMiddleware } from 'hono/factory'
-import { authenticate } from '../services/auth.service'
-import { canAccessCow } from '../utils/permissions'
-import type { AppEnv } from '../types/http'
+import { authenticate } from '../services/auth.service.ts'
+import { canAccessCow } from '../utils/permissions.ts'
+import type { AppEnv } from '../types/http.ts'
 
 export const requireMember = createMiddleware<AppEnv>(async (context, next) => {
   const member = await authenticate(context.req.header('Authorization'))

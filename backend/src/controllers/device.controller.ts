@@ -1,8 +1,8 @@
-import type { AppContext } from '../types/http'
-import * as Device from '../models/device.model'
-import { body } from '../middleware/validation.middleware'
-import { deviceSchema } from '../validators/device.schema'
-import { telemetrySchema } from '../validators/telemetry.schema'
+import type { AppContext } from '../types/http.ts'
+import * as Device from '../models/device.model.ts'
+import { body } from '../middleware/validation.middleware.ts'
+import { deviceSchema } from '../validators/device.schema.ts'
+import { telemetrySchema } from '../validators/telemetry.schema.ts'
 
 export const list = async (context: AppContext) =>
   context.json({ devices: await Device.listDevices(context.get('member')) })

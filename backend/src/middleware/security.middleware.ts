@@ -1,6 +1,6 @@
 import { cors } from 'hono/cors'
 import { createMiddleware } from 'hono/factory'
-import type { AppEnv } from '../types/http'
+import type { AppEnv } from '../types/http.ts'
 
 export const corsMiddleware = cors({
   origin: (origin) => {

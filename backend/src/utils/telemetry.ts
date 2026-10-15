@@ -1,4 +1,4 @@
-import type { TelemetryPayload } from '../validators/telemetry.schema'
+import type { TelemetryPayload } from '../validators/telemetry.schema.ts'
 
 export const telemetryRecordId = (
   deviceId: string,

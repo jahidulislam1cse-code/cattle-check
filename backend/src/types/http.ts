@@ -1,5 +1,5 @@
 import type { Context } from 'hono'
-import type { Member } from './member'
+import type { Member } from './member.ts'
 
 export type AppEnv = {
   Variables: {

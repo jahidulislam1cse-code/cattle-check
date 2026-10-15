@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { Timestamp } from 'firebase-admin/firestore'
-import { adminAuth, firestore } from '../config/firebase'
-import type { Member } from '../types/member'
+import { adminAuth, firestore } from '../config/firebase.ts'
+import type { Member } from '../types/member.ts'
 
 export type StaffRole = 'farmer' | 'veterinarian'
 const db = () => firestore()

@@ -39,7 +39,7 @@ Vite substitutes `VITE_*` variables during the build, so redeploy after changing
 
 ## Routing
 
-- `/api/v1/*` is rewritten to the shared Node function in `api/index.ts`.
+- `/api/v1/*` is rewritten to the shared Node function in `api/index.ts`. Its MVC modules are included from `backend/src/` and use explicit TypeScript extensions for Node's ESM loader.
 - `/api/predict` is discovered as a Python function from `api/predict.py`. Vercel bundles the imported backend module with the handler.
 - Frontend navigation falls back to `dist/index.html`.
 - The frontend fallback excludes `/api` paths, so missing API URLs do not return the dashboard HTML.
