@@ -82,7 +82,7 @@ function App() {
   }
   const downloadCsv = () => {
     const rows = [
-      ['time', 'ambient_temperature_c', 'activity_index', 'relative_humidity_percent'],
+      ['time', 'ambient_temperature_c', 'motion_intensity', 'relative_humidity_percent'],
       ...telemetry.map((entry) => [
         entry.time,
         entry.temperature ?? '',
@@ -155,7 +155,6 @@ function App() {
   return (
     <WorkspaceLayout
       farm={workspace.farm.name}
-      demo={workspace.farm.demo}
       page={page}
       onPage={setPage}
       role={role}
@@ -229,6 +228,7 @@ function App() {
         )}
         {page === 'Live Monitoring' && cow && (
           <MonitoringPage
+            key={cow.id}
             cow={cow}
             telemetry={telemetry}
             online={online}
@@ -274,7 +274,7 @@ function App() {
         )}
         <footer className="page-footer">
           <span>
-            <i className="footer-dot" /> Research prototype · No veterinary diagnosis
+            <i className="footer-dot" /> No veterinary diagnosis
           </span>
           <span>Farm data refreshes every two minutes</span>
         </footer>

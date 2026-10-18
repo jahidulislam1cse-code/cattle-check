@@ -13,9 +13,9 @@ export function ChartTooltip({
       <small>{label}</small>
       <strong>
         {payload[0].value}
-        <span> activity index</span>
+        <span> motion intensity</span>
       </strong>
-      <em>Sample data</em>
+      <em>Device measurement</em>
     </div>
   )
 }

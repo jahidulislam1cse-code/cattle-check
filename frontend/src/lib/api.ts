@@ -63,8 +63,10 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
     },
   })
   if (!response.ok) {
-    const details = (await response.json().catch(() => ({}))) as { error?: string }
-    throw new Error(details.error?.replace(/_/g, ' ') || `Request failed (${response.status})`)
+    const details = (await response.json().catch(() => ({}))) as { error?: string; reason?: string }
+    throw new Error(
+      details.reason || details.error?.replace(/_/g, ' ') || `Request failed (${response.status})`,
+    )
   }
   return response.json()
 }

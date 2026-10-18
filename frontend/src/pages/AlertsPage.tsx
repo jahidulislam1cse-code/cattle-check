@@ -51,9 +51,7 @@ export function AlertsPage({
               <p>
                 {alert.cow} <b>·</b> {alert.detail}
               </p>
-              <small>
-                Research prototype <b>·</b> Delivery: dashboard only
-              </small>
+              <small>Delivery: dashboard only</small>
             </div>
             <span
               className={`status-pill ${alert.status === 'Open' ? 'pill-open' : alert.status === 'Resolved' ? 'pill-resolved' : 'pill-muted'}`}

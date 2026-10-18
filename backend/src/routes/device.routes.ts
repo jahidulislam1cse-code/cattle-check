@@ -3,6 +3,7 @@ import type { AppEnv } from '../types/http.ts'
 import * as controller from '../controllers/device.controller.ts'
 import {
   requireMember,
+  requireCowAccess,
   requireAdmin,
   requireDeviceCredentials,
 } from '../middleware/auth.middleware.ts'
@@ -29,4 +30,10 @@ telemetryRoutes.post(
   validateBody(telemetrySchema, true),
   controller.ingest,
 )
-telemetryRoutes.post('/evaluate', controller.evaluate)
+telemetryRoutes.post(
+  '/evaluate/:cowId',
+  requireMember,
+  validateIds('cowId'),
+  requireCowAccess(),
+  controller.evaluate,
+)

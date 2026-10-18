@@ -1,10 +1,11 @@
 import { z } from 'zod'
+import { firmwareSchema } from './firmware.schema.ts'
 
-export const telemetrySchema = z
+const dashboardSchema = z
   .object({
     schemaVersion: z.literal(1),
     bootId: z.string().min(8).max(80),
-    sequence: z.number().int().nonnegative().max(2_000_000_000),
+    sequence: z.number().int().nonnegative().max(0xffffffff),
     collectedAt: z.string().datetime().nullable(),
     timeValid: z.boolean(),
     uptimeMs: z.number().int().nonnegative().optional(),
@@ -29,6 +30,8 @@ export const telemetrySchema = z
     }),
   })
   .strict()
+
+export const telemetrySchema = z.union([dashboardSchema, firmwareSchema])
 
 export type TelemetryPayload = z.infer<typeof telemetrySchema>
 export const parseTelemetry = (value: unknown) => telemetrySchema.safeParse(value)

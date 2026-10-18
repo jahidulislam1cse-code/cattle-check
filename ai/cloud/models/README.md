@@ -1,0 +1,1 @@
+Paste your trusted training export `health_model.joblib` here, with matching deployment dependencies in `../requirements.txt`. No model was supplied with this repository import. See `../../README.md` for the required artifact contract.

@@ -73,6 +73,6 @@ To seed a fresh farm, run `node --env-file=.env scripts/seed-demo.mjs` for a dry
 
 With the API running, `scripts/smoke-accounts.mjs` checks the existing roles. `scripts/smoke-admin.mjs` tests temporary accounts, cattle assignment, telemetry, and revocation, then deletes its temporary records. Run these only against a test farm. `scripts/smoke-ui.mjs` checks the dashboard using an Edge DevTools session on port 9222; `CATTLE_UI_URL` can select a dashboard URL or port.
 
-## Research status
+## Firmware and cloud AI
 
-The seeded readings are examples. Physical collar integration, notification delivery, and a validated veterinary model are still required for the larger research system. The Python inference endpoint remains protected and reports unavailable. See [the technical specification](Cattle_Check_Technical_Specification.md).
+See [firmware setup](firmware/CattleCheck/README.md) and [AI training/model replacement](ai/README.md). Both firmware snake_case telemetry and existing dashboard camelCase uploads are supported. The Monitoring page can request cloud pattern analysis using complete observed hourly data. Install a trusted cloud artifact and configure `ML_PREDICT_URL` and `ML_INTERNAL_TOKEN`; no cloud model was supplied. Missing sensors, behavior coverage or models produce unavailable results. Seeded measurements are excluded from dashboard views. Real-cattle model validation, physical device testing and notification delivery remain unverified.

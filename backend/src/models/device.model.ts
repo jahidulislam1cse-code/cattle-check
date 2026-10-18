@@ -84,6 +84,8 @@ export async function ingestTelemetry(
     !matches(data.credentialHash, digest(credential))
   )
     throw new Error('unauthorized')
+  if ('firmware' in payload && payload.firmware.device_id !== deviceId)
+    throw new Error('unauthorized')
   const now = Timestamp.now()
   const collected =
     payload.timeValid && payload.collectedAt
@@ -123,6 +125,7 @@ export async function ingestTelemetry(
       behavior: payload.behavior ?? null,
       device: payload.device,
       schemaVersion: payload.schemaVersion,
+      firmware: 'firmware' in payload ? payload.firmware : null,
       qualityFlags: payload.timeValid ? [] : ['device_clock_invalid'],
       demo: false,
     }

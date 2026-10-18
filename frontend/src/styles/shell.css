@@ -298,7 +298,7 @@
   gap: 14px;
   color: var(--muted);
 }
-.demo-badge {
+.connection-badge {
   font-size: 13px;
   font-weight: 600;
   color: #638871;
@@ -309,7 +309,7 @@
   align-items: center;
   gap: 6px;
 }
-.demo-badge i,
+.connection-badge i,
 .footer-dot {
   width: 6px;
   height: 6px;

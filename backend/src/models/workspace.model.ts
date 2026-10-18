@@ -44,7 +44,8 @@ export async function readWorkspace(member: Member) {
         root.collection('alerts').orderBy('createdAt', 'desc').limit(50).get(),
         root.collection('veterinaryNotes').orderBy('createdAt', 'desc').limit(50).get(),
       ])
-      const state = latest.data()
+      const latestData = latest.data()
+      const state = latestData?.demo === true ? null : latestData
       latestByCow[cow.id] = state
         ? {
             collectedAt: asIso(state.collectedAt ?? state.receivedAt),
@@ -55,24 +56,28 @@ export async function readWorkspace(member: Member) {
             demo: state.demo === true,
           }
         : null
-      telemetryByCow[cow.id] = telemetry.docs.reverse().map((doc) => {
-        const item = doc.data()
-        return {
-          time: formatTime(item.collectedAt ?? item.receivedAt),
-          temperature: item.sensors?.ambientTemperatureC ?? null,
-          activity: Math.round((item.sensors?.motionIntensity ?? 0) * 100),
-          humidity: item.sensors?.humidityPercent ?? null,
-          behavior: item.behavior?.label ?? null,
-        }
-      })
+      telemetryByCow[cow.id] = telemetry.docs
+        .filter((doc) => doc.data().demo !== true)
+        .reverse()
+        .map((doc) => {
+          const item = doc.data()
+          return {
+            time: formatTime(item.collectedAt ?? item.receivedAt),
+            temperature: item.sensors?.ambientTemperatureC ?? null,
+            activity: item.sensors?.motionIntensity ?? null,
+            humidity: item.sensors?.humidityPercent ?? null,
+            behavior: item.behavior?.label ?? null,
+          }
+        })
       alertDocs.docs.forEach((doc) => {
         const item = doc.data()
+        if (item.demo === true) return
         alerts.push({
           id: doc.id,
           cowId: cow.id,
           cow: cow.data()?.name ?? cow.id,
           title: item.title ?? 'Alert',
-          detail: item.detail ?? 'Sample incident',
+          detail: item.detail ?? 'No additional detail',
           severity:
             item.severity === 'high' ? 'High' : item.severity === 'info' ? 'Info' : 'Warning',
           time: asIso(item.createdAt),
@@ -86,6 +91,7 @@ export async function readWorkspace(member: Member) {
       })
       noteDocs.docs.forEach((doc) => {
         const item = doc.data()
+        if (item.demo === true) return
         notes.push({
           id: doc.id,
           cowId: cow.id,

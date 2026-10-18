@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { api } from '../lib/api'
 import type { LatestState } from '../lib/api'
 import { freshness } from '../utils/freshness'
 import {
@@ -38,6 +40,22 @@ export function MonitoringPage({
   onOnline: () => void
   onExport: () => void
 }) {
+  const [prediction, setPrediction] = useState('')
+  const [predicting, setPredicting] = useState(false)
+  const evaluate = async () => {
+    setPredicting(true)
+    try {
+      const result = await api<{ pattern: string; data_origin: string; notice: string }>(
+        `/device/evaluate/${cow.id}`,
+        { method: 'POST' },
+      )
+      setPrediction(`${result.pattern} · Training data: ${result.data_origin}. ${result.notice}`)
+    } catch (error) {
+      setPrediction(error instanceof Error ? error.message : 'Cloud inference unavailable')
+    } finally {
+      setPredicting(false)
+    }
+  }
   const reading = telemetry[telemetry.length - 1]
   const lastSeen = freshness(latest?.collectedAt ?? null)
   return (
@@ -65,7 +83,7 @@ export function MonitoringPage({
         <div className="card-heading chart-heading">
           <div>
             <span className="section-kicker">COLLAR TELEMETRY · {cow.tag}</span>
-            <h2>Activity index</h2>
+            <h2>Motion intensity</h2>
           </div>
           <div className="chart-tools">
             <button className="button button-quiet" onClick={onExport}>
@@ -75,7 +93,7 @@ export function MonitoringPage({
         </div>
         <div className="chart-legend">
           <span>
-            <i className="legend-green" /> Activity index
+            <i className="legend-green" /> Motion intensity
           </span>
           <span>Latest 24 readings</span>
         </div>
@@ -98,8 +116,7 @@ export function MonitoringPage({
                 dy={8}
               />
               <YAxis
-                domain={[0, 100]}
-                ticks={[0, 25, 50, 75, 100]}
+                domain={[0, 'auto']}
                 tickLine={false}
                 axisLine={false}
                 tick={{ fill: 'var(--muted-2)', fontSize: 12 }}
@@ -122,7 +139,7 @@ export function MonitoringPage({
           label="Ambient temperature"
           value={reading?.temperature?.toFixed(1) ?? '—'}
           unit="°C"
-          note="{latest?.demo ? 'Seeded sample reading' : 'Device report'}"
+          note="Device report"
           color="amber"
           delta="—"
           trend="up"
@@ -132,17 +149,17 @@ export function MonitoringPage({
           label="Relative humidity"
           value={reading?.humidity?.toString() ?? '—'}
           unit="%"
-          note="{latest?.demo ? 'Seeded sample reading' : 'Device report'}"
+          note="Device report"
           color="blue"
           delta="—"
           trend="down"
         />
         <Metric
           icon={<Activity size={17} />}
-          label="Activity index"
+          label="Motion intensity"
           value={reading?.activity?.toString() ?? '—'}
-          unit="/ 100"
-          note="{latest?.demo ? 'Seeded sample reading' : 'Derived from motion intensity'}"
+          unit=""
+          note="Device report"
           color="green"
           delta="—"
           trend="up"
@@ -158,13 +175,17 @@ export function MonitoringPage({
           trend={online ? 'up' : 'down'}
         />
       </div>
+      <section className="card">
+        <h2>Cloud pattern analysis</h2>
+        <p>Requires two complete hours of sensor measurements and observed behavior durations.</p>
+        <button className="button button-quiet" disabled={predicting} onClick={evaluate}>
+          {predicting ? 'Analyzing…' : 'Analyze latest complete hour'}
+        </button>
+        <p role="status">{prediction}</p>
+      </section>
       <div className="info-callout">
         <AlertCircle size={16} />
-        <span>
-          {latest?.demo
-            ? 'These readings are seeded examples, not live collar measurements.'
-            : 'Current readings are device reports. They are not a veterinary diagnosis.'}
-        </span>
+        <span>Device reports and unvalidated AI patterns are not veterinary diagnoses.</span>
       </div>
     </>
   )
