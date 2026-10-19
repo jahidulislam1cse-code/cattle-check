@@ -1,3 +1,9 @@
 {
-  "extends": "./backend/tsconfig.json"
+  "extends": "./backend/tsconfig.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "strictNullChecks": true
+  }
 }

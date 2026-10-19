@@ -8,7 +8,7 @@
     "dev:web": "bun --bun vite --config frontend/vite.config.ts --host 127.0.0.1",
     "dev:api": "bun --env-file=.env backend/src/server.ts",
     "build": "bun run typecheck && bun --bun vite build --config frontend/vite.config.ts",
-    "typecheck": "bun --bun tsc --noEmit -p frontend/tsconfig.json && bun --bun tsc --noEmit -p backend/tsconfig.json && bun --bun tsc --noEmit -p scripts/tsconfig.json",
+    "typecheck": "bun --bun tsc --noEmit -p frontend/tsconfig.json && bun --bun tsc --noEmit -p backend/tsconfig.json && bun --bun tsc --noEmit -p scripts/tsconfig.json && bun run typecheck:vercel",
     "preview": "bun --bun vite preview --config frontend/vite.config.ts --host 127.0.0.1",
     "test": "node node_modules/vitest/vitest.mjs run --config vitest.config.ts",
     "send:telemetry": "bun --env-file=.env scripts/send-telemetry.mjs",
@@ -25,7 +25,8 @@
     "dev:ml": "bun --env-file=.env scripts/run-python.mjs",
     "test:services": "bun --env-file=.env.test scripts/verify-services.ts",
     "start": "bun backend/src/server.ts",
-    "check:requirements": "bun scripts/check-requirements.mjs"
+    "check:requirements": "bun scripts/check-requirements.mjs",
+    "typecheck:vercel": "bun scripts/check-vercel-types.mjs"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.4",
