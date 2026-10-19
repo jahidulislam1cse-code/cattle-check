@@ -48,3 +48,11 @@ No local browser DevTools session was available, so interactive browser login, r
 No linked Vercel project configuration was available. A real Vercel build/deployment, actual Python bundle behavior/size, live Firebase IAM and production quota usage remain unverified. The local Vercel-compatible source/build path and schema check do not establish remote deployment success. No production deployment is authorized by this migration.
 
 Current Vercel documentation supports Container Runtime and Services in beta on all plans, but this project's container/service availability, private bindings, build roots and routing were not verified. The existing native deployment remains active under the guardrail against unverified experimental replacement; Docker Compose remains the verified local runtime. See [deployment instructions](deployment.md) for official references and rollback.
+
+## Vercel TypeScript follow-up
+
+The reported remote function build reached Python dependency installation, then reported TS2345 in staff/device creation: Zod fields were inferred as optional. Local backend strict checks passed. Reproducing Vercel's `fixConfig` defaults before resolving the root configuration's `extends` produced the same two errors: with no direct root `module`, the builder supplies NodeNext and disables `strict` before inherited settings are read.
+
+The root configuration now explicitly declares module resolution, strict mode and strict null checking. `scripts/check-vercel-types.mjs` checks the API types after that preprocessing, and `typecheck:vercel` runs within the normal production build. This preserves the schemas, controller/model types and runtime validation. A fresh remote Vercel build remains required; the bundle-size message is a nonfatal warning and its threshold is unchanged.
+
+Follow-up validation passed: frozen Bun installation, all three TypeScript projects, the new Vercel-style API compilation check, the full frontend production build, all 40 JavaScript/TypeScript regression tests, and formatting checks for the changed files. The production build still emits its existing nonfatal chunk-size warning. No remote deployment or push was performed.
