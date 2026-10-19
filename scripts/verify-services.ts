@@ -126,3 +126,6 @@ assert.equal((await root.collection('telemetry').count().get()).data().count, 21
 console.log(
   'Offline and unclocked uploads, bad credentials, future timestamps, periodic analysis, single concurrent model execution, and late-data cache invalidation: OK',
 )
+await db.terminate()
+// All assertions and writes are complete; Bun can retain SDK HTTP/gRPC handles.
+process.exit(0)

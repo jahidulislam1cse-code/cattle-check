@@ -19,7 +19,7 @@ export function assertTestEnvironment() {
     !process.env.TEST_ADMIN_PASSWORD ||
     !process.env.TEST_ADMIN_EMAIL
   )
-    throw new Error('Run npm run test:env first and load .env.test')
+    throw new Error('Run bun run test:env first and load .env.test')
 }
 export async function seedTest() {
   assertTestEnvironment()

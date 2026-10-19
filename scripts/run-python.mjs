@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process'
-// Node loads the selected environment file; secrets are inherited, never printed.
+// Bun loads the selected environment file; secrets are inherited, never printed.
 const child = spawn(process.env.PYTHON || 'python', ['-m', 'backend.ml.predict'], {
   stdio: 'inherit',
   env: process.env,

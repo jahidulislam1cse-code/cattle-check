@@ -39,27 +39,28 @@ Request flow: **route → middleware → controller → model → controller res
 
 ## Run locally
 
-Use Node **22.x**. From the repository root:
+Use **Bun 1.3.14**, Python **3.12** for model inference, and **Node 22** for the existing Vitest suite (its module mocks are incompatible with Bun). From the repository root:
 
 ```sh
-npm ci
+bun install --frozen-lockfile
 cp .env.example .env
 # Fill in Firebase web configuration and private Admin credentials in .env.
-npm run dev
+bun run dev
 ```
 
-Dashboard: `http://127.0.0.1:5173/`. API: `http://127.0.0.1:8787/api/v1`. Vite loads `.env` from the root and proxies API requests. `npm run dev:web` and `npm run dev:api` run each part independently.
+Dashboard: `http://127.0.0.1:5173/`. API: `http://127.0.0.1:8787/api/v1`. Vite loads `.env` from the root and proxies API requests. `bun run dev:web` and `bun run dev:api` run each part independently.
 
 ```sh
-npm run build           # Checks both frontend and backend, then outputs dist/
-npm test                # API contracts and MVC authorization regression checks
-python3 -m unittest discover -s backend/tests -p 'test_*.py'
-npm run format:check
+bun run build           # Checks both frontend and backend, then outputs dist/
+bun run test                # API contracts and MVC authorization regression checks
+python -m unittest discover -s backend/tests -p 'test_*.py'
+bun run format:check
+bun run check:requirements
 ```
 
 ## Deploy to Vercel
 
-Import this repository with **Root Directory `.`**. The committed `vercel.json` selects Vite, runs `npm ci` and `npm run build`, serves `dist/`, and routes `/api/v1/*` into the Node function. Vercel discovers the Python handler in `api/predict.py` from its `.py` entry point. Add the values from `.env.example` to the Vercel project environment before building. Follow [the deployment guide](docs/deployment.md) for the complete settings and verification steps.
+Import this repository with **Root Directory `.`**. The committed `vercel.json` selects Vite, runs `bun install --frozen-lockfile` and `bun run build`, serves `dist/`, and routes `/api/v1/*` into the Bun function. Vercel discovers the Python handler in `api/predict.py` from its `.py` entry point. Add the values from `.env.example` to the Vercel project environment before building. Follow [the deployment guide](docs/deployment.md) for the complete settings and verification steps.
 
 ## Farm operations
 
@@ -67,17 +68,23 @@ Admins can add cattle, create Farmer and Veterinarian accounts, assign cattle, d
 
 Registered collars upload to `POST /api/v1/device/telemetry` with `X-Device-ID` and `Authorization: Bearer <credential>`. The JSON contract is in `backend/src/validators/telemetry.schema.ts`. Device credentials are stored as hashes; revoked devices cannot upload. Firestore client rules deny direct database access.
 
-To continuously simulate a collar, put its ID and one-time credential in `COLLAR_DEVICE_ID` and `COLLAR_DEVICE_SECRET` in `.env`, start the app with `npm run dev`, then run `npm run send:telemetry` in another terminal. It sends synthetic readings to Firestore every 10 seconds until you press Ctrl+C. Set `COLLAR_INTERVAL_SECONDS` in `.env` to change the interval. This creates test readings for that collar's cow.
+Synthetic operations must use the isolated `demo-*` Firebase emulators and `.env.test` described in [cloud pipeline operations](docs/cloud-pipeline.md). Do not run legacy provisioning or smoke scripts against production data as part of development or migration.
 
-To seed a fresh farm, run `node --env-file=.env scripts/seed-demo.mjs` for a dry run, then add `--apply`. Existing farms are not overwritten. Provision the original accounts using `scripts/provision-accounts.mjs --apply` with a private `CATTLE_ACCOUNT_PASSWORD_SUFFIX`. Existing passwords are not reset.
+## Docker runtime
 
-With the API running, `scripts/smoke-accounts.mjs` checks the existing roles. `scripts/smoke-admin.mjs` tests temporary accounts, cattle assignment, telemetry, and revocation, then deletes its temporary records. Run these only against a test farm. `scripts/smoke-ui.mjs` checks the dashboard using an Edge DevTools session on port 9222; `CATTLE_UI_URL` can select a dashboard URL or port.
+Fill in `.env` from `.env.example` with matching Firebase browser/Admin configuration and a private `ML_INTERNAL_TOKEN`. No seeding runs at startup.
+
+```sh
+docker compose up --build -d
+docker compose ps
+```
+
+Open `http://127.0.0.1:8787`. The Bun service serves the production React build, SPA routes and Hono API; the Python 3.12 service is internal and loads the existing trusted artifact before becoming healthy. Compose connects to external Firebase. Public `VITE_*` values are build arguments; server credentials enter only at runtime. Rebuild after browser configuration changes. See [runtime and deployment instructions](docs/deployment.md) for health checks, environment variables, rollback and verification limits.
 
 ## Firmware and cloud AI
 
 See [firmware setup](firmware/CattleCheck/README.md) and [AI training/model replacement](ai/README.md). Both firmware snake_case telemetry and existing dashboard camelCase uploads are supported. The Monitoring page can request cloud pattern analysis using complete observed hourly data. Install a trusted cloud artifact and configure `ML_PREDICT_URL` and `ML_INTERNAL_TOKEN`; the trained synthetic cloud model is installed. Missing sensors, behavior coverage or models produce unavailable results. Isolated synthetic telemetry retains provenance and appears in a discreet test workspace. Real-cattle model validation, physical device testing and notification delivery remain unverified.
 
-
 ## Complete synthetic pipeline
 
-See [cloud pipeline and isolated test commands](docs/cloud-pipeline.md) for model training, test credentials, seed commands, emulator verification, automatic analysis and free-tier limits. Start with `npm run test:env` and `npm run emulators`; use `.env.test` only for the isolated test services. Production credentials remain separate.
+See [cloud pipeline and isolated test commands](docs/cloud-pipeline.md) for model training, test credentials, seed commands, emulator verification, automatic analysis and free-tier limits. Start with `bun run test:env` and `bun run emulators`; use `.env.test` only for the isolated test services. Production credentials remain separate.

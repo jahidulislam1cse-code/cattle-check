@@ -14,3 +14,9 @@ ai/data
 ai/results
 ai/catboost_info
 **/*-debug.log
+
+.env.docker-test
+Dockerfile
+compose*.yaml
+ai/cloud/Dockerfile
+docs/migration-verification.md

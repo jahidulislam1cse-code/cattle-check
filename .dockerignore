@@ -1,0 +1,27 @@
+# Allow only application sources and build inputs into either image context.
+**
+!package.json
+!bun.lock
+!tsconfig.json
+!vitest.config.ts
+!frontend/
+!frontend/**
+!backend/
+!backend/src/
+!backend/src/**
+!api/
+!api/*.ts
+!scripts/
+!scripts/*.ts
+!scripts/*.mjs
+!scripts/tsconfig.json
+!requirements.txt
+!ai/
+!ai/cloud/
+!ai/cloud/*.py
+!ai/cloud/models/
+!ai/cloud/models/health_model.joblib
+!ai/cloud/models/metadata.json
+**/.env*
+**/__pycache__
+**/*.pyc

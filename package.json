@@ -4,26 +4,28 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "concurrently -k \"npm:dev:api\" \"npm:dev:web\"",
-    "dev:web": "vite --config frontend/vite.config.ts --host 127.0.0.1",
-    "dev:api": "node --env-file=.env --import tsx backend/src/server.ts",
-    "build": "npm run typecheck && vite build --config frontend/vite.config.ts",
-    "typecheck": "tsc --noEmit -p frontend/tsconfig.json && tsc --noEmit -p backend/tsconfig.json && tsc --noEmit -p scripts/tsconfig.json",
-    "preview": "vite preview --config frontend/vite.config.ts --host 127.0.0.1",
-    "test": "vitest run --config vitest.config.ts",
-    "send:telemetry": "node --env-file=.env scripts/send-telemetry.mjs",
-    "format": "prettier --write \"frontend/**/*.{ts,tsx,css}\" \"backend/**/*.ts\" \"api/**/*.ts\" \"scripts/**/*.{mjs,ts}\" \"*.{json,ts}\"",
-    "format:check": "prettier --check \"frontend/**/*.{ts,tsx,css}\" \"backend/**/*.ts\" \"api/**/*.ts\" \"scripts/**/*.{mjs,ts}\" \"*.{json,ts}\"",
-    "test:env": "node scripts/prepare-test-env.mjs",
-    "seed:test": "node --env-file=.env.test --import tsx scripts/seed-test.ts",
-    "test:pipeline": "node --env-file=.env.test --import tsx scripts/verify-pipeline.ts",
-    "dev:test:api": "node --env-file=.env.test --import tsx backend/src/server.ts",
-    "dev:test:web": "vite --config frontend/vite.config.ts --host 127.0.0.1 --mode test",
-    "emulators": "node scripts/emulators.mjs",
+    "dev": "bun --bun concurrently -k \"bun run dev:api\" \"bun run dev:web\"",
+    "dev:web": "bun --bun vite --config frontend/vite.config.ts --host 127.0.0.1",
+    "dev:api": "bun --env-file=.env backend/src/server.ts",
+    "build": "bun run typecheck && bun --bun vite build --config frontend/vite.config.ts",
+    "typecheck": "bun --bun tsc --noEmit -p frontend/tsconfig.json && bun --bun tsc --noEmit -p backend/tsconfig.json && bun --bun tsc --noEmit -p scripts/tsconfig.json",
+    "preview": "bun --bun vite preview --config frontend/vite.config.ts --host 127.0.0.1",
+    "test": "node node_modules/vitest/vitest.mjs run --config vitest.config.ts",
+    "send:telemetry": "bun --env-file=.env scripts/send-telemetry.mjs",
+    "format": "bun --bun prettier --write \"frontend/**/*.{ts,tsx,css}\" \"backend/**/*.ts\" \"api/**/*.ts\" \"scripts/**/*.{mjs,ts}\" \"*.{json,ts}\"",
+    "format:check": "bun --bun prettier --check \"frontend/**/*.{ts,tsx,css}\" \"backend/**/*.ts\" \"api/**/*.ts\" \"scripts/**/*.{mjs,ts}\" \"*.{json,ts}\"",
+    "test:env": "bun scripts/prepare-test-env.mjs",
+    "seed:test": "bun --env-file=.env.test scripts/seed-test.ts",
+    "test:pipeline": "bun --env-file=.env.test scripts/verify-pipeline.ts",
+    "dev:test:api": "bun --env-file=.env.test backend/src/server.ts",
+    "dev:test:web": "bun --bun vite --config frontend/vite.config.ts --host 127.0.0.1 --mode test",
+    "emulators": "bun scripts/emulators.mjs",
     "test:python": "python -m unittest discover -s backend/tests -p test_*.py",
-    "dev:test:ml": "node --env-file=.env.test scripts/run-python.mjs",
-    "dev:ml": "node --env-file=.env scripts/run-python.mjs",
-    "test:services": "node --env-file=.env.test --import tsx scripts/verify-services.ts"
+    "dev:test:ml": "bun --env-file=.env.test scripts/run-python.mjs",
+    "dev:ml": "bun --env-file=.env scripts/run-python.mjs",
+    "test:services": "bun --env-file=.env.test scripts/verify-services.ts",
+    "start": "bun backend/src/server.ts",
+    "check:requirements": "bun scripts/check-requirements.mjs"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.4",
@@ -49,6 +51,8 @@
     "@types/node": "^22.0.0"
   },
   "engines": {
-    "node": "22.x"
-  }
+    "node": "22.x",
+    "bun": ">=1.3.14 <1.4"
+  },
+  "packageManager": "bun@1.3.14"
 }

@@ -1,8 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
-  "installCommand": "npm ci",
-  "buildCommand": "npm run build",
+  "installCommand": "bun install --frozen-lockfile",
+  "buildCommand": "bun run check:requirements && bun run build",
   "outputDirectory": "dist",
   "functions": {
     "api/index.ts": {
@@ -30,5 +30,6 @@
       "path": "/api/v1/analysis/periodic",
       "schedule": "17 0 * * *"
     }
-  ]
+  ],
+  "bunVersion": "1.x"
 }
