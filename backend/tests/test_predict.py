@@ -15,7 +15,7 @@ from api.predict import handler as vercel_handler
 class PredictEndpointTests(TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.server = HTTPServer(("127.0.0.1", 0), handler)
+        cls.server = HTTPServer(("127.0.0.1", 0), vercel_handler)
         cls.thread = Thread(target=cls.server.serve_forever, daemon=True)
         cls.thread.start()
         cls.url = f"http://127.0.0.1:{cls.server.server_port}/api/predict"
@@ -47,8 +47,9 @@ class PredictEndpointTests(TestCase):
         self.assertEqual(payload["status"], "unavailable")
         self.assertFalse(payload["diagnosis"])
 
-    def test_vercel_entry_exports_backend_handler(self):
-        self.assertIs(vercel_handler, handler)
+    def test_vercel_entry_inherits_backend_handler(self):
+        self.assertTrue(issubclass(vercel_handler, handler))
+        self.assertEqual(vercel_handler.__module__, "api.predict")
 
     def test_get_is_not_allowed(self):
         self.assertEqual(self.request(method="GET")[0], 405)
