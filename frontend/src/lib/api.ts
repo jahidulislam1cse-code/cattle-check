@@ -13,13 +13,38 @@ export type CloudNote = {
 export type LatestState = {
   collectedAt: string | null
   online: boolean
+  dataOrigin: string
+  timeValid: boolean
+  receivedAt: string | null
+  behaviorModelVersion: string | null
   behavior: string | null
   sensors: Record<string, number | null>
-  device: Record<string, number | null>
+  device: { wifiRssiDbm?: number | null; batteryVoltageV?: number | null; firmwareVersion?: string }
+  motionUnit: string | null
   demo: boolean
 } | null
+export type CloudPrediction = {
+  id: string
+  status: string
+  reason: string | null
+  pattern: string | null
+  scores: Record<string, number> | null
+  features: Record<string, number> | null
+  windowEnd: string | null
+  createdAt: string | null
+  modelVersion: string
+  dataOrigin: string | null
+  trainingDataOrigin: string | null
+  clinicalUse: false
+}
 export type Workspace = {
-  farm: { id: string; name: string; demo: boolean }
+  farm: {
+    id: string
+    name: string
+    demo: boolean
+    environment: 'test' | 'production'
+    dataOrigin: string
+  }
   user: {
     uid: string
     email: string
@@ -31,6 +56,7 @@ export type Workspace = {
   notes: CloudNote[]
   telemetryByCow: Record<string, Telemetry[]>
   latestByCow: Record<string, LatestState>
+  predictionsByCow: Record<string, CloudPrediction[]>
 }
 export type StaffMember = {
   uid: string
@@ -68,5 +94,5 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
       details.reason || details.error?.replace(/_/g, ' ') || `Request failed (${response.status})`,
     )
   }
-  return response.json()
+  return response.json() as Promise<T>
 }

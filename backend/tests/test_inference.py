@@ -8,11 +8,10 @@ class HourSummaryTests(TestCase):
                     activity_change_pct=0, surface_temp_change_c=0)
 
     def test_missing_model_does_not_fabricate_predictions(self):
-        from pathlib import Path
-        if (Path('ai/cloud/models/health_model.joblib')).exists():
-            self.skipTest('A trained model has been installed')
-        with self.assertRaises(ModelUnavailable):
-            predict(self.row())
+        from unittest.mock import patch
+        with patch('ai.cloud.inference.Path.is_file', return_value=False):
+            with self.assertRaises(ModelUnavailable):
+                predict(self.row())
 
     def test_schema_and_observed_duration_validation(self):
         validate(self.row())

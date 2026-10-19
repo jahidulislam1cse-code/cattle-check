@@ -1,0 +1,102 @@
+{
+  "model_version": "cloud-synthetic-1",
+  "data_origin": "SYNTHETIC",
+  "clinical_use": false,
+  "seed": 20261019,
+  "algorithm": "RandomForestClassifier",
+  "rows": 36000,
+  "train_rows": 28850,
+  "test_rows": 7150,
+  "split": "held-out simulated cow identities; no cow overlap",
+  "features": [
+    "ambient_temp_c",
+    "humidity_pct",
+    "neck_surface_temp_c",
+    "resting_min",
+    "walking_min",
+    "eating_min",
+    "rumination_proxy_min",
+    "activity_change_pct",
+    "surface_temp_change_c"
+  ],
+  "class_names": [
+    "HEAT_LOAD",
+    "LOW_ACTIVITY",
+    "NORMAL",
+    "RESTLESS"
+  ],
+  "test_macro_f1": 0.850390967083584,
+  "classification_report": {
+    "HEAT_LOAD": {
+      "precision": 0.8372225384177575,
+      "recall": 0.8172222222222222,
+      "f1-score": 0.8271014900196795,
+      "support": 1800.0
+    },
+    "LOW_ACTIVITY": {
+      "precision": 0.8621667612024957,
+      "recall": 0.8690680388793597,
+      "f1-score": 0.8656036446469249,
+      "support": 1749.0
+    },
+    "NORMAL": {
+      "precision": 0.7761582509109839,
+      "recall": 0.8046411225040475,
+      "f1-score": 0.7901430842607313,
+      "support": 1853.0
+    },
+    "RESTLESS": {
+      "precision": 0.9291983616149795,
+      "recall": 0.9084668192219679,
+      "f1-score": 0.9187156494070002,
+      "support": 1748.0
+    },
+    "accuracy": 0.848951048951049,
+    "macro avg": {
+      "precision": 0.8511864780365541,
+      "recall": 0.8498495507068993,
+      "f1-score": 0.850390967083584,
+      "support": 7150.0
+    },
+    "weighted avg": {
+      "precision": 0.8499846446903728,
+      "recall": 0.848951048951049,
+      "f1-score": 0.8493389575974079,
+      "support": 7150.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      1471,
+      136,
+      177,
+      16
+    ],
+    [
+      121,
+      1520,
+      107,
+      1
+    ],
+    [
+      152,
+      106,
+      1491,
+      104
+    ],
+    [
+      13,
+      1,
+      146,
+      1588
+    ]
+  ],
+  "python": "3.12.3",
+  "sklearn": "1.7.2",
+  "numpy": "2.2.6",
+  "joblib": "1.5.2",
+  "notice": "Generated scenarios only; no evidence of real cattle accuracy or clinical validity.",
+  "artifact_sha256": "0a7c84f2f8b5c423e700b759cb38c8c78479df7d07c09f19ab191a0b3a433108",
+  "scipy": "1.18.1",
+  "threadpoolctl": "3.7.0"
+}

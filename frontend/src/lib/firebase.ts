@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app'
-import { getAuth } from 'firebase/auth'
+import { connectAuthEmulator, getAuth } from 'firebase/auth'
 
 const app = initializeApp({
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -10,3 +10,9 @@ const app = initializeApp({
 })
 
 export const auth = getAuth(app)
+
+if (import.meta.env.VITE_USE_FIREBASE_EMULATORS === 'true') {
+  if (!import.meta.env.VITE_FIREBASE_PROJECT_ID?.startsWith('demo-'))
+    throw new Error('Emulators require a demo project')
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
+}

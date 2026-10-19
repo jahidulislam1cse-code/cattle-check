@@ -40,6 +40,8 @@ def predict(row):
             _cached = (key, artifact)
         artifact = _cached[1]
         names = artifact['class_names']
+        if len(names) != 4 or set(names) != {'NORMAL', 'HEAT_LOAD', 'LOW_ACTIVITY', 'RESTLESS'}:
+            raise ValueError('Incompatible health pattern classes')
         model = artifact['model']
         values = model.predict_proba(np.array([[row[k] for k in FEATURES]], dtype=np.float32))[0]
         classes = list(model.classes_)

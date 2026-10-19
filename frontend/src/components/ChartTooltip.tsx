@@ -15,7 +15,6 @@ export function ChartTooltip({
         {payload[0].value}
         <span> motion intensity</span>
       </strong>
-      <em>Device measurement</em>
     </div>
   )
 }

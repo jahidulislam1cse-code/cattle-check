@@ -11,7 +11,8 @@
     },
     "api/predict.py": {
       "maxDuration": 60,
-      "includeFiles": "{backend/ml/**,ai/cloud/**}"
+      "includeFiles": "{backend/ml/**,ai/cloud/**}",
+      "excludeFiles": "{node_modules/**,frontend/**,firmware/**,ai/data/**,ai/results/**,ai/edge/**,backend/tests/**,.env*}"
     }
   },
   "rewrites": [
@@ -22,6 +23,12 @@
     {
       "source": "/((?!api(?:/|$)).*)",
       "destination": "/index.html"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/v1/analysis/periodic",
+      "schedule": "17 0 * * *"
     }
   ]
 }

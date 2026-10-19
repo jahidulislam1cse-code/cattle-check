@@ -24,10 +24,12 @@ export function Metric({
     <div className="metric">
       <div className="metric-top">
         <span className={`metric-icon metric-${color}`}>{icon}</span>
-        <span className={`delta delta-${trend}`}>
-          {trend === 'up' ? <ArrowUpRight size={13} /> : <ArrowDownRight size={13} />}
-          {delta}
-        </span>
+        {delta && (
+          <span className={`delta delta-${trend}`}>
+            {trend === 'up' ? <ArrowUpRight size={13} /> : <ArrowDownRight size={13} />}
+            {delta}
+          </span>
+        )}
       </div>
       <div className="metric-label">{label}</div>
       <div className="metric-value">

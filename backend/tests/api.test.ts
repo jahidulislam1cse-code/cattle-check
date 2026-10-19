@@ -62,7 +62,7 @@ describe('API safety and freshness', () => {
       status: 'ok',
       service: 'cattle-check-api',
       storage: 'unavailable',
-      mode: 'prototype',
+      mode: 'development',
     })
   })
 

@@ -60,4 +60,6 @@ Local build and tests validate the code and function entry points. A remote depl
 
 ## Cloud model
 
-Paste the trusted `health_model.joblib` into `ai/cloud/models/` and replace `ai/cloud/requirements.txt` with the dependencies from the same training run before deployment. Root `requirements.txt` includes those dependencies, and `vercel.json` includes the shared Python inference module and artifacts. Model size, native Python libraries and deployment limits must be checked on the chosen hosting plan; no trained cloud artifact or live deployment was available for verification. See [the AI integration guide](../ai/README.md) for input coverage, authentication and replacement contracts.
+Paste the trusted `health_model.joblib` into `ai/cloud/models/` and replace `ai/cloud/requirements.txt` with the dependencies from the same training run before deployment. Root `requirements.txt` includes those dependencies, and `vercel.json` includes the shared Python inference module and artifacts. Model size, native Python libraries and deployment limits must be checked on the chosen hosting plan; the trained synthetic artifact is included; live Vercel deployment remains separate. See [the AI integration guide](../ai/README.md) for input coverage, authentication and replacement contracts.
+
+See [cloud pipeline operations](cloud-pipeline.md) for the deployed model, required secrets, daily cron, raw telemetry upload budget and isolated emulator verification.

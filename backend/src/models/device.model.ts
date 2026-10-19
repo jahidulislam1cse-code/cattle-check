@@ -96,6 +96,9 @@ export async function ingestTelemetry(
   const root = db().doc(`farms/${data.farmId}/cattle/${data.cowId}`)
   const record = root.collection('telemetry').doc(telemetryRecordId(deviceId, payload))
   const latest = root.collection('latest').doc('state')
+  const hourMeta = collected
+    ? root.collection('hours').doc(String(Math.floor((collected.toMillis() - 1) / 3_600_000)))
+    : null
   let duplicate = false
   await db().runTransaction(async (tx) => {
     const [liveDevice, previous, current] = await Promise.all([
@@ -112,6 +115,7 @@ export async function ingestTelemetry(
       duplicate = true
       return
     }
+    const metadata = hourMeta ? await tx.get(hourMeta) : null
     const reading = {
       farmId: data.farmId,
       cowId: data.cowId,
@@ -128,12 +132,24 @@ export async function ingestTelemetry(
       firmware: 'firmware' in payload ? payload.firmware : null,
       qualityFlags: payload.timeValid ? [] : ['device_clock_invalid'],
       demo: false,
+      dataOrigin: data.dataOrigin === 'SYNTHETIC' ? 'SYNTHETIC' : 'DEVICE',
     }
     tx.create(record, reading)
     const previousTime =
       current.data()?.collectedAt?.toMillis?.() ?? current.data()?.receivedAt?.toMillis?.() ?? 0
     const incomingTime = collected?.toMillis() ?? now.toMillis()
-    if (incomingTime >= previousTime) tx.set(latest, reading)
+    const newerSequence =
+      current.data()?.deviceId !== deviceId ||
+      current.data()?.bootId !== payload.bootId ||
+      payload.sequence > current.data()?.sequence
+    if (
+      newerSequence &&
+      (collected || !current.data()?.collectedAt) &&
+      incomingTime >= previousTime
+    )
+      tx.set(latest, reading)
+    if (hourMeta)
+      tx.set(hourMeta, { revision: (metadata?.data()?.revision ?? 0) + 1, updatedAt: now })
     tx.update(device, { lastSeenAt: now, firmwareVersion: payload.device.firmwareVersion })
   })
   return { status: duplicate ? 'duplicate' : 'stored', recordId: record.id }

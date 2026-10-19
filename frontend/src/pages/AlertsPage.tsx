@@ -86,13 +86,6 @@ export function AlertsPage({
           </div>
         )}
       </section>
-      <div className="info-callout">
-        <Bell size={16} />
-        <span>
-          Browser push requires Firebase Cloud Messaging and HTTPS setup. Email remains unavailable
-          until a sender is verified and confirmed eligible.
-        </span>
-      </div>
     </>
   )
 }

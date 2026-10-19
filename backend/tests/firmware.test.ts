@@ -103,7 +103,7 @@ describe('hourly aggregation', () => {
   const end = 3 * 3600000
   const rows = Array.from({ length: 720 }, (_, i) => ({
     deviceId: 'CC-TEST',
-    collectedAt: { toMillis: () => 3600000 + i * 10000 },
+    collectedAt: { toMillis: () => 3600000 + (i + 1) * 10000 },
     timeValid: true,
     sensors: {
       ambientTemperatureC: 30,
@@ -142,5 +142,67 @@ describe('hourly aggregation', () => {
       ),
     ).toBeNull()
     expect(summarizeHours([...rows, rows[0]], end)).toBeNull()
+  })
+})
+
+describe('aggregation integrity', () => {
+  const end = 3 * 3600000
+  const rows = Array.from({ length: 720 }, (_, i) => ({
+    deviceId: 'TEST',
+    dataOrigin: 'SYNTHETIC',
+    collectedAt: { toMillis: () => 3600000 + (i + 1) * 10000 },
+    timeValid: true,
+    sensors: {
+      motionIntensity: 1,
+      ambientTemperatureC: 30,
+      neckTemperatureC: 35,
+      humidityPercent: 70,
+    },
+    firmware: {
+      behavior_ai: {
+        model_loaded: true,
+        model_version: 'test',
+        observed_seconds: { RESTING: 10, WALKING: 0, EATING: 0, RUMINATING: 0 },
+      },
+    },
+  }))
+  it('keeps absent measurements unavailable', () => {
+    expect(
+      summarizeHours(
+        rows.map((row) => ({ ...row, sensors: { ...row.sensors, neckTemperatureC: null } })),
+        end,
+      ),
+    ).toBeNull()
+  })
+  it('rejects mixed devices or provenance and negative durations', () => {
+    expect(
+      summarizeHours(
+        rows.map((row, i) => (i === 1 ? { ...row, deviceId: 'OTHER' } : row)),
+        end,
+      ),
+    ).toBeNull()
+    expect(
+      summarizeHours(
+        rows.map((row, i) => (i === 1 ? { ...row, dataOrigin: 'DEVICE' } : row)),
+        end,
+      ),
+    ).toBeNull()
+    expect(
+      summarizeHours(
+        rows.map((row) => ({
+          ...row,
+          firmware: {
+            behavior_ai: {
+              ...row.firmware.behavior_ai,
+              observed_seconds: { RESTING: -5, WALKING: 15, EATING: 0, RUMINATING: 0 },
+            },
+          },
+        })),
+        end,
+      ),
+    ).toBeNull()
+  })
+  it('accepts out-of-order offline uploads after sorting by collection time', () => {
+    expect(summarizeHours(rows.slice().reverse(), end)?.resting_min).toBe(60)
   })
 })

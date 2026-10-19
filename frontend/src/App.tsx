@@ -155,6 +155,7 @@ function App() {
   return (
     <WorkspaceLayout
       farm={workspace.farm.name}
+      environment={workspace.farm.environment}
       page={page}
       onPage={setPage}
       role={role}
@@ -231,6 +232,8 @@ function App() {
             key={cow.id}
             cow={cow}
             telemetry={telemetry}
+            predictions={workspace.predictionsByCow[cow.id] ?? []}
+            onPrediction={() => refresh().catch(() => notify('Could not refresh analysis'))}
             online={online}
             latest={latest}
             onOnline={() => refresh().catch(() => notify('Could not refresh status'))}
@@ -276,7 +279,7 @@ function App() {
           <span>
             <i className="footer-dot" /> No veterinary diagnosis
           </span>
-          <span>Farm data refreshes every two minutes</span>
+          <span>Live readings refresh every 30 seconds</span>
         </footer>
       </div>
       {modal && (

@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '../lib/api'
-import type { LatestState } from '../lib/api'
+import type { LatestState, CloudPrediction } from '../lib/api'
 import { freshness } from '../utils/freshness'
 import {
   Activity,
@@ -30,6 +30,8 @@ export function MonitoringPage({
   telemetry,
   online,
   latest,
+  predictions,
+  onPrediction,
   onOnline,
   onExport,
 }: {
@@ -37,26 +39,64 @@ export function MonitoringPage({
   telemetry: Telemetry[]
   online: boolean
   latest: LatestState
+  predictions: CloudPrediction[]
+  onPrediction: () => void
   onOnline: () => void
   onExport: () => void
 }) {
-  const [prediction, setPrediction] = useState('')
+  const [message, setMessage] = useState('')
   const [predicting, setPredicting] = useState(false)
   const evaluate = async () => {
     setPredicting(true)
     try {
-      const result = await api<{ pattern: string; data_origin: string; notice: string }>(
-        `/device/evaluate/${cow.id}`,
-        { method: 'POST' },
-      )
-      setPrediction(`${result.pattern} · Training data: ${result.data_origin}. ${result.notice}`)
+      await api(`/device/evaluate/${cow.id}`, { method: 'POST' })
+      setMessage('')
+      onPrediction()
     } catch (error) {
-      setPrediction(error instanceof Error ? error.message : 'Cloud inference unavailable')
+      setMessage(error instanceof Error ? error.message : 'Cloud inference unavailable')
     } finally {
       setPredicting(false)
     }
   }
-  const reading = telemetry[telemetry.length - 1]
+  useEffect(() => {
+    let active = true
+    const run = () =>
+      document.visibilityState !== 'visible'
+        ? Promise.resolve()
+        : api(`/device/evaluate/${cow.id}`, { method: 'POST' })
+            .then(() => {
+              if (active) onPrediction()
+            })
+            .catch(() => {})
+    void run()
+    const timer = window.setInterval(run, 300_000)
+    return () => {
+      active = false
+      window.clearInterval(timer)
+    }
+    // The cow ID owns this analysis timer; refresh callbacks may change on render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cow.id])
+  const successful = predictions.filter(
+    (row) => row.status === 'ok' && row.features && row.windowEnd,
+  )
+  const latestPrediction = successful[0]
+  const history = successful
+    .slice()
+    .reverse()
+    .map((row) => ({
+      time: new Date(row.windowEnd!).toLocaleTimeString('en-GB', {
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+      ambient: row.features!.ambient_temp_c,
+      neck: row.features!.neck_surface_temp_c,
+      resting: row.features!.resting_min,
+      walking: row.features!.walking_min,
+      eating: row.features!.eating_min,
+      ruminating: row.features!.rumination_proxy_min,
+    }))
+  const generated = latest?.dataOrigin === 'SYNTHETIC'
   const lastSeen = freshness(latest?.collectedAt ?? null)
   return (
     <>
@@ -67,11 +107,12 @@ export function MonitoringPage({
           </span>
           <div>
             <strong>
-              {cow.name} · {online ? 'Online' : 'Stale data'}
+              {cow.name} ·{' '}
+              {generated ? 'Historical telemetry' : online ? 'Online' : 'No recent reading'}
             </strong>
             <span>
-              Last upload {lastSeen}
-              {!online && ' · values below are not current'}
+              Collected {lastSeen}
+              {!online && !generated && ' · values below are not current'}
             </span>
           </div>
         </div>
@@ -112,7 +153,7 @@ export function MonitoringPage({
                 tickLine={false}
                 axisLine={false}
                 tick={{ fill: 'var(--muted-2)', fontSize: 12 }}
-                interval={3}
+                minTickGap={24}
                 dy={8}
               />
               <YAxis
@@ -137,55 +178,164 @@ export function MonitoringPage({
         <Metric
           icon={<Thermometer size={17} />}
           label="Ambient temperature"
-          value={reading?.temperature?.toFixed(1) ?? '—'}
+          value={latest?.sensors.ambientTemperatureC?.toFixed(1) ?? '—'}
           unit="°C"
-          note="Device report"
+          note=""
           color="amber"
-          delta="—"
+          delta=""
           trend="up"
         />
         <Metric
           icon={<Cloud size={17} />}
           label="Relative humidity"
-          value={reading?.humidity?.toString() ?? '—'}
+          value={latest?.sensors.humidityPercent?.toFixed(1) ?? '—'}
           unit="%"
-          note="Device report"
+          note=""
           color="blue"
-          delta="—"
+          delta=""
           trend="down"
         />
         <Metric
           icon={<Activity size={17} />}
           label="Motion intensity"
-          value={reading?.activity?.toString() ?? '—'}
-          unit=""
-          note="Device report"
+          value={latest?.sensors.motionIntensity?.toFixed(2) ?? '—'}
+          unit={latest?.motionUnit ?? ''}
+          note=""
           color="green"
-          delta="—"
+          delta=""
           trend="up"
         />
         <Metric
-          icon={<Wifi size={17} />}
-          label="Wi-Fi RSSI"
-          value={latest?.device?.wifiRssiDbm?.toString() ?? '—'}
-          unit={latest?.device?.wifiRssiDbm != null ? 'dBm' : ''}
-          note={online ? 'Reported by collar' : 'No recent device report'}
+          icon={<Thermometer size={17} />}
+          label="Neck surface temperature"
+          value={latest?.sensors.neckTemperatureC?.toFixed(1) ?? '—'}
+          unit="°C"
+          note="Surface reading"
           color="teal"
-          delta={online ? 'Good' : 'Stale'}
+          delta=""
           trend={online ? 'up' : 'down'}
         />
       </div>
-      <section className="card">
-        <h2>Cloud pattern analysis</h2>
-        <p>Requires two complete hours of sensor measurements and observed behavior durations.</p>
-        <button className="button button-quiet" disabled={predicting} onClick={evaluate}>
-          {predicting ? 'Analyzing…' : 'Analyze latest complete hour'}
-        </button>
-        <p role="status">{prediction}</p>
+      <section className="card admin-card">
+        <div className="card-heading">
+          <div>
+            <span className="section-kicker">CLOUD ANALYSIS</span>
+            <h2>{latestPrediction?.pattern?.replace(/_/g, ' ') ?? 'Awaiting complete history'}</h2>
+          </div>
+          <button className="button button-quiet" disabled={predicting} onClick={evaluate}>
+            {predicting ? 'Analyzing…' : 'Refresh analysis'}
+          </button>
+        </div>
+        {latestPrediction ? (
+          <p>
+            Hour ending {new Date(latestPrediction.windowEnd!).toLocaleString()} · Pattern score{' '}
+            {Math.round((latestPrediction.scores?.[latestPrediction.pattern!] ?? 0) * 100)}% ·
+            Experimental
+          </p>
+        ) : (
+          <p>
+            {predictions[0]?.reason ??
+              'Two hours of complete sensor and behavior coverage are needed.'}
+          </p>
+        )}
+        {message && <p role="status">{message}</p>}
+        <p>
+          Latest behavior: <strong>{latest?.behavior ?? 'Unavailable'}</strong>
+        </p>
+        <details>
+          <summary>Data source and model details</summary>
+          <p>
+            Telemetry: {generated ? 'Generated synthetic scenarios' : 'Collar device reports'}.
+            Behavior source: {latest?.behaviorModelVersion ?? 'Unavailable'}.
+          </p>
+          <p>
+            Cloud model: {latestPrediction?.modelVersion ?? 'Pending'} · Training data:{' '}
+            {latestPrediction?.trainingDataOrigin ?? 'Unavailable'}. Model scores are not calibrated
+            clinical probabilities.
+          </p>
+          <p>
+            Device clock: {latest?.timeValid ? 'Synchronized' : 'Unverified'} · Wi-Fi:{' '}
+            {latest?.device.wifiRssiDbm ?? 'Unavailable'} dBm.
+          </p>
+        </details>
       </section>
+      {history.length > 0 && (
+        <section className="card chart-card">
+          <div className="card-heading">
+            <h2>Hourly temperature trends</h2>
+            <span className="section-kicker">Ambient and neck surface · °C</span>
+          </div>
+          <div className="activity-chart">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={history}>
+                <CartesianGrid strokeDasharray="3 5" vertical={false} />
+                <XAxis dataKey="time" />
+                <YAxis domain={['auto', 'auto']} />
+                <Tooltip />
+                <Area
+                  dataKey="ambient"
+                  name="Ambient °C"
+                  stroke="#4c9b82"
+                  fill="#4c9b82"
+                  fillOpacity={0.12}
+                />
+                <Area dataKey="neck" name="Neck surface °C" stroke="#d8a855" fill="transparent" />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </section>
+      )}
+      {history.length > 0 && (
+        <section className="card chart-card">
+          <div className="card-heading">
+            <h2>Behavior history</h2>
+            <span className="section-kicker">Observed minutes per hour</span>
+          </div>
+          <div className="activity-chart">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={history}>
+                <CartesianGrid strokeDasharray="3 5" vertical={false} />
+                <XAxis dataKey="time" />
+                <YAxis domain={[0, 60]} />
+                <Tooltip />
+                <Area
+                  dataKey="resting"
+                  name="Resting minutes"
+                  stackId="behavior"
+                  stroke="#bcc9c3"
+                  fill="#bcc9c3"
+                />
+                <Area
+                  dataKey="walking"
+                  name="Walking minutes"
+                  stackId="behavior"
+                  stroke="#4c9b82"
+                  fill="#4c9b82"
+                />
+                <Area
+                  dataKey="eating"
+                  name="Grazing minutes"
+                  stackId="behavior"
+                  stroke="#d8a855"
+                  fill="#d8a855"
+                />
+                <Area
+                  dataKey="ruminating"
+                  name="Rumination proxy minutes"
+                  stackId="behavior"
+                  stroke="#6b8cab"
+                  fill="#6b8cab"
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </section>
+      )}
       <div className="info-callout">
         <AlertCircle size={16} />
-        <span>Device reports and unvalidated AI patterns are not veterinary diagnoses.</span>
+        <span>
+          Experimental pattern signals support observation and are not veterinary diagnoses.
+        </span>
       </div>
     </>
   )

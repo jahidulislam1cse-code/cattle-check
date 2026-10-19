@@ -75,4 +75,9 @@ With the API running, `scripts/smoke-accounts.mjs` checks the existing roles. `s
 
 ## Firmware and cloud AI
 
-See [firmware setup](firmware/CattleCheck/README.md) and [AI training/model replacement](ai/README.md). Both firmware snake_case telemetry and existing dashboard camelCase uploads are supported. The Monitoring page can request cloud pattern analysis using complete observed hourly data. Install a trusted cloud artifact and configure `ML_PREDICT_URL` and `ML_INTERNAL_TOKEN`; no cloud model was supplied. Missing sensors, behavior coverage or models produce unavailable results. Seeded measurements are excluded from dashboard views. Real-cattle model validation, physical device testing and notification delivery remain unverified.
+See [firmware setup](firmware/CattleCheck/README.md) and [AI training/model replacement](ai/README.md). Both firmware snake_case telemetry and existing dashboard camelCase uploads are supported. The Monitoring page can request cloud pattern analysis using complete observed hourly data. Install a trusted cloud artifact and configure `ML_PREDICT_URL` and `ML_INTERNAL_TOKEN`; the trained synthetic cloud model is installed. Missing sensors, behavior coverage or models produce unavailable results. Isolated synthetic telemetry retains provenance and appears in a discreet test workspace. Real-cattle model validation, physical device testing and notification delivery remain unverified.
+
+
+## Complete synthetic pipeline
+
+See [cloud pipeline and isolated test commands](docs/cloud-pipeline.md) for model training, test credentials, seed commands, emulator verification, automatic analysis and free-tier limits. Start with `npm run test:env` and `npm run emulators`; use `.env.test` only for the isolated test services. Production credentials remain separate.
