@@ -9,7 +9,7 @@
       "maxDuration": 60,
       "includeFiles": "backend/src/**/*.ts"
     },
-    "api/predict.py": {
+    "api/**/*.py": {
       "maxDuration": 60,
       "includeFiles": "{backend/ml/**,ai/cloud/**}",
       "excludeFiles": "{node_modules/**,frontend/**,firmware/**,ai/data/**,ai/results/**,ai/edge/**,backend/tests/**,.env*}"
