@@ -14,6 +14,13 @@ const routes = new Hono<AppEnv>()
 routes.get('/me', requireMember, controller.me)
 routes.patch('/me', requireMember, validateBody(profileSchema), controller.updateMe)
 routes.get('/workspace', requireMember, controller.workspace)
+routes.get(
+  '/cattle/:cowId/live',
+  requireMember,
+  validateIds('cowId'),
+  requireCowAccess(),
+  controller.live,
+)
 routes.post('/cattle', requireMember, requireAdmin, validateBody(cowSchema), controller.createCow)
 routes.post(
   '/cattle/:cowId/notes',

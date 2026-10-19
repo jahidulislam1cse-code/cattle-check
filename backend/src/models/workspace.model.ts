@@ -1,10 +1,9 @@
 import { firestore } from '../config/firebase.ts'
 import type { Member } from '../types/member.ts'
 import { canAccessCow } from '../utils/permissions.ts'
-import { isStale } from '../utils/telemetry.ts'
+import { asIso, serializeLatest, serializePrediction } from '../utils/workspace.ts'
 
 const db = () => firestore()
-const asIso = (value: any) => value?.toDate?.()?.toISOString?.() ?? null
 const formatTime = (value: any) => {
   const date = value?.toDate?.()
   return date
@@ -12,6 +11,7 @@ const formatTime = (value: any) => {
         timeZone: 'Asia/Dhaka',
         hour: '2-digit',
         minute: '2-digit',
+        second: '2-digit',
         hour12: false,
       }).format(date)
     : '--:--'
@@ -35,44 +35,43 @@ export async function readWorkspace(member: Member) {
   const notes: any[] = []
   const telemetryByCow: Record<string, any[]> = {}
   const latestByCow: Record<string, any> = {}
+  const predictionsByCow: Record<string, any[]> = {}
   await Promise.all(
     cattleDocs.map(async (cow) => {
       const root = cow.ref
-      const [latest, telemetry, alertDocs, noteDocs] = await Promise.all([
+      const [latest, telemetry, alertDocs, noteDocs, predictionDocs] = await Promise.all([
         root.collection('latest').doc('state').get(),
-        root.collection('telemetry').orderBy('receivedAt', 'desc').limit(24).get(),
+        root.collection('telemetry').orderBy('collectedAt', 'desc').limit(24).get(),
         root.collection('alerts').orderBy('createdAt', 'desc').limit(50).get(),
         root.collection('veterinaryNotes').orderBy('createdAt', 'desc').limit(50).get(),
+        root.collection('predictions').orderBy('windowEnd', 'desc').limit(12).get(),
       ])
-      const state = latest.data()
-      latestByCow[cow.id] = state
-        ? {
-            collectedAt: asIso(state.collectedAt ?? state.receivedAt),
-            online: state.demo !== true && !isStale(state.receivedAt?.toMillis?.() ?? null),
-            behavior: state.behavior?.label ?? null,
-            sensors: state.sensors ?? {},
-            device: state.device ?? {},
-            demo: state.demo === true,
+      latestByCow[cow.id] = serializeLatest(latest.data())
+      predictionsByCow[cow.id] = predictionDocs.docs.map((doc) =>
+        serializePrediction(doc.id, doc.data()),
+      )
+      telemetryByCow[cow.id] = telemetry.docs
+        .filter((doc) => doc.data().demo !== true)
+        .reverse()
+        .map((doc) => {
+          const item = doc.data()
+          return {
+            time: formatTime(item.collectedAt ?? item.receivedAt),
+            temperature: item.sensors?.ambientTemperatureC ?? null,
+            activity: item.sensors?.motionIntensity ?? null,
+            humidity: item.sensors?.humidityPercent ?? null,
+            behavior: item.behavior?.label ?? null,
           }
-        : null
-      telemetryByCow[cow.id] = telemetry.docs.reverse().map((doc) => {
-        const item = doc.data()
-        return {
-          time: formatTime(item.collectedAt ?? item.receivedAt),
-          temperature: item.sensors?.ambientTemperatureC ?? null,
-          activity: Math.round((item.sensors?.motionIntensity ?? 0) * 100),
-          humidity: item.sensors?.humidityPercent ?? null,
-          behavior: item.behavior?.label ?? null,
-        }
-      })
+        })
       alertDocs.docs.forEach((doc) => {
         const item = doc.data()
+        if (item.demo === true) return
         alerts.push({
           id: doc.id,
           cowId: cow.id,
           cow: cow.data()?.name ?? cow.id,
           title: item.title ?? 'Alert',
-          detail: item.detail ?? 'Sample incident',
+          detail: item.detail ?? 'No additional detail',
           severity:
             item.severity === 'high' ? 'High' : item.severity === 'info' ? 'Info' : 'Warning',
           time: asIso(item.createdAt),
@@ -86,6 +85,7 @@ export async function readWorkspace(member: Member) {
       })
       noteDocs.docs.forEach((doc) => {
         const item = doc.data()
+        if (item.demo === true) return
         notes.push({
           id: doc.id,
           cowId: cow.id,
@@ -99,7 +99,13 @@ export async function readWorkspace(member: Member) {
     }),
   )
   return {
-    farm: { id: farm.id, name: farm.data()?.name ?? farm.id, demo: farm.data()?.demo === true },
+    farm: {
+      id: farm.id,
+      name: farm.data()?.name ?? farm.id,
+      demo: farm.data()?.demo === true,
+      environment: farm.data()?.environment === 'test' ? 'test' : 'production',
+      dataOrigin: farm.data()?.dataOrigin ?? 'DEVICE',
+    },
     user: {
       uid: member.uid,
       email: member.email,
@@ -111,6 +117,7 @@ export async function readWorkspace(member: Member) {
     notes,
     telemetryByCow,
     latestByCow,
+    predictionsByCow,
   }
 }
 
@@ -153,4 +160,20 @@ export async function updateAlert(member: Member, cowId: string, alertId: string
   const ref = db().doc(`farms/${member.farmId}/cattle/${cowId}/alerts/${alertId}`)
   if (!(await ref.get()).exists) throw new Error('not_found')
   await ref.update({ status, updatedAt: new Date(), updatedBy: member.uid })
+}
+
+export async function readCowLive(member: Member, cowId: string) {
+  if (!canAccessCow(member, cowId)) throw new Error('forbidden')
+  const root = db().doc(`farms/${member.farmId}/cattle/${cowId}`)
+  const [state, prediction] = await Promise.all([
+    root.collection('latest').doc('state').get(),
+    root.collection('latest').doc('prediction').get(),
+  ])
+  return {
+    latest: serializeLatest(state.data()),
+    prediction: serializePrediction(
+      prediction.data()?.predictionId ?? prediction.id,
+      prediction.data(),
+    ),
+  }
 }

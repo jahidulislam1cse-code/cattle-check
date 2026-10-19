@@ -75,11 +75,11 @@
   .top-actions {
     gap: 8px;
   }
-  .demo-badge {
+  .connection-badge {
     font-size: 0;
     padding: 7px;
   }
-  .demo-badge i {
+  .connection-badge i {
     width: 7px;
     height: 7px;
   }

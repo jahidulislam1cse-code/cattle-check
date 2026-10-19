@@ -34,3 +34,6 @@ export const updateAlert = async (context: AppContext) => {
   )
   return context.json({ status: 'ok' })
 }
+
+export const live = async (context: AppContext) =>
+  context.json(await Workspace.readCowLive(context.get('member'), context.req.param('cowId')!))

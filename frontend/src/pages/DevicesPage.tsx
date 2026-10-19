@@ -172,10 +172,7 @@ export function DevicesPage({
       )}
       <div className="info-callout">
         <ShieldCheck size={16} />
-        <span>
-          Previously seeded readings are sample data. Only authenticated device uploads count as
-          recent reports.
-        </span>
+        <span>Authenticated device uploads provide sensor measurements and connection status.</span>
       </div>
     </div>
   )

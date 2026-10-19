@@ -51,9 +51,7 @@ export function AlertsPage({
               <p>
                 {alert.cow} <b>·</b> {alert.detail}
               </p>
-              <small>
-                Research prototype <b>·</b> Delivery: dashboard only
-              </small>
+              <small>Delivery: dashboard only</small>
             </div>
             <span
               className={`status-pill ${alert.status === 'Open' ? 'pill-open' : alert.status === 'Resolved' ? 'pill-resolved' : 'pill-muted'}`}
@@ -88,13 +86,6 @@ export function AlertsPage({
           </div>
         )}
       </section>
-      <div className="info-callout">
-        <Bell size={16} />
-        <span>
-          Browser push requires Firebase Cloud Messaging and HTTPS setup. Email remains unavailable
-          until a sender is verified and confirmed eligible.
-        </span>
-      </div>
     </>
   )
 }

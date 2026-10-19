@@ -6,3 +6,11 @@ node_modules
 coverage
 **/__pycache__
 **/*.pyc
+
+.test-browser
+.emulator-data
+.venv
+ai/data
+ai/results
+ai/catboost_info
+**/*-debug.log

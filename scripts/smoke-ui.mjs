@@ -1,4 +1,6 @@
-const tabs = await (await fetch('http://127.0.0.1:9222/json')).json()
+const tabs = await (
+  await fetch(`${process.env.CATTLE_CDP_URL || 'http://127.0.0.1:9222'}/json`)
+).json()
 const target = tabs.find(
   (tab) => tab.type === 'page' && tab.url.includes(process.env.CATTLE_UI_URL || '5173'),
 )
@@ -68,11 +70,20 @@ if (!(await evaluate("document.querySelector('.sidebar-nav') !== null"))) {
     'feature summaries',
   )
   const suffix = process.env.CATTLE_ACCOUNT_PASSWORD_SUFFIX
-  if (!suffix) throw new Error('Set CATTLE_ACCOUNT_PASSWORD_SUFFIX')
+  const testLogin =
+    process.env.FIREBASE_PROJECT_ID?.startsWith('demo-') &&
+    process.env.TEST_ADMIN_EMAIL &&
+    process.env.TEST_ADMIN_PASSWORD
+  if (!suffix && !testLogin)
+    throw new Error('Set CATTLE_ACCOUNT_PASSWORD_SUFFIX or load the isolated .env.test login')
   const fill = (selector, value) =>
     `(()=>{const el=document.querySelector(${JSON.stringify(selector)});const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;setter.call(el,${JSON.stringify(value)});el.dispatchEvent(new Event('input',{bubbles:true}));})()`
-  await evaluate(fill('input[type=email]', 'admin@cattlecheck.com'))
-  await evaluate(fill('input[type=password]', `admin${suffix}`))
+  await evaluate(
+    fill('input[type=email]', testLogin ? process.env.TEST_ADMIN_EMAIL : 'admin@cattlecheck.com'),
+  )
+  await evaluate(
+    fill('input[type=password]', testLogin ? process.env.TEST_ADMIN_PASSWORD : `admin${suffix}`),
+  )
   await evaluate("document.querySelector('.login-card button[type=submit]').click()")
 }
 await waitFor("document.querySelector('.sidebar-nav') !== null", 30000)
@@ -87,7 +98,7 @@ for (const page of [
   'Settings',
 ]) {
   await evaluate(
-    `Array.from(document.querySelectorAll('.nav-item')).find(el=>el.textContent.trim()===${JSON.stringify(page)})?.click()`,
+    `Array.from(document.querySelectorAll('.nav-item')).find(el=>el.querySelector('span')?.textContent.trim()===${JSON.stringify(page)})?.click()`,
   )
   await waitFor(
     `document.querySelector('.breadcrumb strong')?.textContent === ${JSON.stringify(page)}`,
@@ -101,15 +112,51 @@ for (const page of [
 if (!(await evaluate("Boolean(document.querySelector('input[autocomplete=current-password]'))")))
   throw new Error('Settings password control missing')
 await evaluate(
-  "Array.from(document.querySelectorAll('.nav-item')).find(el=>el.textContent.trim()==='Team').click()",
+  "Array.from(document.querySelectorAll('.nav-item')).find(el=>el.querySelector('span')?.textContent.trim()==='Team').click()",
 )
 await waitFor("document.querySelector('.admin-form select') !== null")
 if (!(await evaluate("Boolean(document.querySelector('input[type=email]'))")))
   throw new Error('Team account form missing')
 await evaluate(
-  "Array.from(document.querySelectorAll('.nav-item')).find(el=>el.textContent.trim()==='Devices').click()",
+  "Array.from(document.querySelectorAll('.nav-item')).find(el=>el.querySelector('span')?.textContent.trim()==='Devices').click()",
 )
 await waitFor("document.querySelector('.admin-form select') !== null")
 if (errors.length) throw new Error(`Browser exceptions: ${errors.join('; ')}`)
+if (process.env.FIREBASE_PROJECT_ID?.startsWith('demo-')) {
+  await evaluate(
+    "Array.from(document.querySelectorAll('.nav-item')).find(el=>el.querySelector('span')?.textContent.trim()==='Live Monitoring').click()",
+  )
+  await waitFor(
+    "document.body.textContent.includes('Hourly temperature trends') && document.body.textContent.includes('Behavior history')",
+  )
+  if (
+    !(await evaluate(
+      "document.querySelector('.connection-badge')?.textContent.includes('Test workspace')",
+    ))
+  )
+    throw new Error('Test workspace provenance missing')
+  if (!(await evaluate("document.body.textContent.includes('Generated synthetic scenarios')")))
+    throw new Error('Data source provenance missing')
+  if (await evaluate('document.documentElement.scrollWidth > window.innerWidth'))
+    throw new Error('Dashboard overflows desktop viewport')
+  const { writeFileSync, mkdirSync } = await import('node:fs')
+  mkdirSync('.test-browser', { recursive: true })
+  const screenshot = await send('Page.captureScreenshot', {
+    format: 'png',
+    captureBeyondViewport: true,
+  })
+  writeFileSync('.test-browser/monitoring.png', Buffer.from(screenshot.data, 'base64'))
+  await send('Emulation.setDeviceMetricsOverride', {
+    width: 390,
+    height: 844,
+    deviceScaleFactor: 1,
+    mobile: true,
+  })
+  await pause(500)
+  if (await evaluate('document.documentElement.scrollWidth > window.innerWidth'))
+    throw new Error('Dashboard overflows mobile viewport')
+  await send('Emulation.clearDeviceMetricsOverride')
+  console.log('Stored cloud predictions, hourly charts, source details and responsive viewport: OK')
+}
 console.log('Admin UI navigation, forms, and browser exceptions: OK')
 socket.close()

@@ -8,7 +8,7 @@ import type { Page, Role } from '../types'
 export function WorkspaceLayout({
   children,
   farm,
-  demo,
+  environment,
   page,
   onPage,
   role,
@@ -19,7 +19,7 @@ export function WorkspaceLayout({
 }: {
   children: ReactNode
   farm: string
-  demo: boolean
+  environment: 'test' | 'production'
   page: Page
   onPage: (page: Page) => void
   role: Role
@@ -125,9 +125,9 @@ export function WorkspaceLayout({
             <strong>{page}</strong>
           </div>
           <div className="top-actions">
-            <span className="demo-badge">
+            <span className="connection-badge">
               <i />
-              {demo ? 'Sample farm' : 'Connected'}
+              {environment === 'test' ? 'Test workspace' : 'Signed in'}
             </span>
             <button className="icon-btn theme-toggle" aria-label="Toggle theme" onClick={onDark}>
               {dark ? <Sun size={18} /> : <Moon size={18} />}

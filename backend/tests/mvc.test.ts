@@ -5,6 +5,7 @@ import type { Member } from '../src/types/member'
 
 const mocks = vi.hoisted(() => ({
   authenticate: vi.fn(),
+  evaluateCow: vi.fn(),
   createStaff: vi.fn(),
   listStaff: vi.fn(),
   updateStaff: vi.fn(),
@@ -18,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   revokeDevice: vi.fn(),
   ingestTelemetry: vi.fn(),
 }))
+vi.mock('../src/services/prediction.service', () => ({ evaluateCow: mocks.evaluateCow }))
 vi.mock('../src/services/auth.service', () => ({ authenticate: mocks.authenticate }))
 vi.mock('../src/models/staff.model', () => ({
   createStaff: mocks.createStaff,
@@ -209,5 +211,26 @@ describe('device and Vercel entry points', () => {
     expect((await result.json()).service).toBe('cattle-check-api')
     expect(result.headers.get('Cache-Control')).toBe('no-store')
     expect(result.headers.get('X-Content-Type-Options')).toBe('nosniff')
+  })
+})
+
+describe('cloud inference permissions', () => {
+  it('requires a farm member and assigned cow before inference', async () => {
+    mocks.authenticate.mockResolvedValue(null)
+    expect((await app.request('/api/v1/device/evaluate/cow-1', { method: 'POST' })).status).toBe(
+      401,
+    )
+    mocks.authenticate.mockResolvedValue({ ...member, role: 'farmer', assignedCowIds: [] })
+    expect((await app.request('/api/v1/device/evaluate/cow-1', { method: 'POST' })).status).toBe(
+      403,
+    )
+    expect(mocks.evaluateCow).not.toHaveBeenCalled()
+  })
+  it('uses the authorized farm and returns unavailable without inventing a prediction', async () => {
+    mocks.evaluateCow.mockResolvedValue({ status: 'unavailable', reason: 'Missing measured data' })
+    const result = await app.request('/api/v1/device/evaluate/cow-1', { method: 'POST' })
+    expect(result.status).toBe(503)
+    expect(await result.json()).toEqual({ status: 'unavailable', reason: 'Missing measured data' })
+    expect(mocks.evaluateCow).toHaveBeenCalledWith('farm-1', 'cow-1')
   })
 })

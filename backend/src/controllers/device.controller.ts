@@ -1,3 +1,4 @@
+import { evaluateCow } from '../services/prediction.service.ts'
 import type { AppContext } from '../types/http.ts'
 import * as Device from '../models/device.model.ts'
 import { body } from '../middleware/validation.middleware.ts'
@@ -16,5 +17,7 @@ export const ingest = async (context: AppContext) => {
   const { id, credential } = context.get('deviceCredentials')
   return context.json(await Device.ingestTelemetry(id, credential, body(context, telemetrySchema)))
 }
-export const evaluate = (context: AppContext) =>
-  context.json({ status: 'unavailable', reason: 'A validated model is not configured.' }, 503)
+export const evaluate = async (context: AppContext) => {
+  const result = await evaluateCow(context.get('member').farmId, context.req.param('cowId')!)
+  return context.json(result, result.status === 'ok' ? 200 : 503)
+}

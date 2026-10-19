@@ -36,7 +36,7 @@ export function Overview({
             <strong>{online ? `${cow.name} reported recently` : 'No recent collar report'}</strong>
             <span>
               {latest
-                ? `Last upload ${freshness(latest.collectedAt)}`
+                ? `Last upload ${freshness(latest.receivedAt)}`
                 : 'Register a collar to receive live reports.'}
             </span>
           </div>

@@ -11,3 +11,15 @@ service-account*.json
 *.pem
 __pycache__/
 .DS_Store
+ai/data/
+ai/catboost_info/
+ai/results/
+ai/edge/generated/
+ai/cloud/generated/
+
+.test-browser/
+.emulator-data/
+firestore-debug.log
+ui-debug.log
+*-debug.log
+.venv/

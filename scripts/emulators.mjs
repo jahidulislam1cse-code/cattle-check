@@ -1,0 +1,45 @@
+import { spawn } from 'node:child_process'
+import { existsSync, readdirSync } from 'node:fs'
+import { join, delimiter } from 'node:path'
+
+const env = { ...process.env }
+// Honor JAVA_HOME; on Windows also find an already-installed Adoptium JDK 21+.
+if (!env.JAVA_HOME && process.platform === 'win32') {
+  const directory = join(env.ProgramFiles || 'C:/Program Files', 'Eclipse Adoptium')
+  if (existsSync(directory)) {
+    const candidates = readdirSync(directory)
+      .filter((name) => /^jdk-(\d+)/.test(name) && Number(name.match(/^jdk-(\d+)/)[1]) >= 21)
+      .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))
+    if (candidates[0]) env.JAVA_HOME = join(directory, candidates[0])
+  }
+}
+if (env.JAVA_HOME) {
+  const key = Object.keys(env).find((key) => key.toLowerCase() === 'path') || 'PATH'
+  env[key] = `${join(env.JAVA_HOME, 'bin')}${delimiter}${env[key] || ''}`
+}
+if (!process.env.npm_execpath) throw new Error('Start with npm run emulators')
+const args = [
+  process.env.npm_execpath,
+  'exec',
+  '--yes',
+  '--package=firebase-tools@15.34.0',
+  '--',
+  'firebase',
+  'emulators:start',
+  '--only',
+  'auth,firestore',
+  '--project',
+  'demo-cattle-check',
+  '--export-on-exit',
+  '.emulator-data',
+]
+if (existsSync('.emulator-data/firebase-export-metadata.json'))
+  args.push('--import', '.emulator-data')
+const child = spawn(process.execPath, args, { stdio: 'inherit', env })
+child.on('error', (error) => {
+  console.error(error.message)
+  process.exitCode = 1
+})
+child.on('exit', (code) => {
+  process.exitCode = code ?? 1
+})

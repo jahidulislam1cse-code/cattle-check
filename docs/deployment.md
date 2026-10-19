@@ -30,6 +30,7 @@ Set these for Production and any Preview environment that should connect to Fire
 | `FIREBASE_PROJECT_ID` | Admin SDK project ID |
 | `FIREBASE_CLIENT_EMAIL` | Service account email |
 | `FIREBASE_PRIVATE_KEY` | Service account PEM private key; literal `\n` sequences are supported |
+| `ML_PREDICT_URL` | Server-only URL of `/api/predict` on this deployment or a configured Python service |
 | `ML_INTERNAL_TOKEN` | Secret used by callers of the protected Python endpoint |
 | `ALLOWED_ORIGINS` | Optional comma-separated origins for requests from a separate website |
 
@@ -55,3 +56,10 @@ Shared controllers, models, and middleware stay outside `api/` so they do not be
 5. Verify anonymous `/api/v1/me` returns 401 and unknown `/api/v1` routes return JSON 404.
 
 Local build and tests validate the code and function entry points. A remote deployment additionally depends on the Vercel project environment and Firebase configuration. No account provisioning or seeding runs during the build.
+
+
+## Cloud model
+
+Paste the trusted `health_model.joblib` into `ai/cloud/models/` and replace `ai/cloud/requirements.txt` with the dependencies from the same training run before deployment. Root `requirements.txt` includes those dependencies, and `vercel.json` includes the shared Python inference module and artifacts. Model size, native Python libraries and deployment limits must be checked on the chosen hosting plan; the trained synthetic artifact is included; live Vercel deployment remains separate. See [the AI integration guide](../ai/README.md) for input coverage, authentication and replacement contracts.
+
+See [cloud pipeline operations](cloud-pipeline.md) for the deployed model, required secrets, daily cron, raw telemetry upload budget and isolated emulator verification.

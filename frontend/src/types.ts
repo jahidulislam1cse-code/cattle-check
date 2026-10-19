@@ -12,7 +12,7 @@ export type Cow = {
 export type Telemetry = {
   time: string
   temperature: number | null
-  activity: number
+  activity: number | null
   humidity: number | null
   behavior?: string | null
 }

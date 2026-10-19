@@ -1,0 +1,10 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    { "collectionGroup": "telemetry", "fieldPath": "firmware", "indexes": [] },
+    { "collectionGroup": "telemetry", "fieldPath": "sensors", "indexes": [] },
+    { "collectionGroup": "telemetry", "fieldPath": "device", "indexes": [] },
+    { "collectionGroup": "predictions", "fieldPath": "scores", "indexes": [] },
+    { "collectionGroup": "predictions", "fieldPath": "features", "indexes": [] }
+  ]
+}

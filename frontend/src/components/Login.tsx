@@ -68,7 +68,7 @@ export function Login() {
               </span>
             </div>
           </div>
-          <small>Research prototype · No veterinary diagnosis</small>
+          <small>No veterinary diagnosis</small>
         </div>
         <form className="login-card" onSubmit={submit}>
           <span className="login-kicker">WELCOME BACK</span>

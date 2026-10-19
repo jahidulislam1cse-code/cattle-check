@@ -6,5 +6,9 @@ export const health = (context: AppContext) =>
     status: 'ok',
     service: 'cattle-check-api',
     storage: isFirebaseConfigured() ? 'unverified' : 'unavailable',
-    mode: 'prototype',
+    mode: process.env.FIRESTORE_EMULATOR_HOST
+      ? 'test'
+      : process.env.APP_ENV === 'production' || process.env.VERCEL_ENV === 'production'
+        ? 'production'
+        : 'development',
   })
