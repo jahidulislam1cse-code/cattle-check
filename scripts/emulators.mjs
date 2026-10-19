@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, readdirSync } from 'node:fs'
 import { join, delimiter } from 'node:path'
 
@@ -17,13 +17,22 @@ if (env.JAVA_HOME) {
   const key = Object.keys(env).find((key) => key.toLowerCase() === 'path') || 'PATH'
   env[key] = `${join(env.JAVA_HOME, 'bin')}${delimiter}${env[key] || ''}`
 }
-if (!process.env.npm_execpath) throw new Error('Start with npm run emulators')
+// Firebase CLI's native re2 addon needs Node; Bun still installs and launches it.
+const node = spawnSync(
+  'node',
+  [
+    '-e',
+    'if (process.versions.bun || Number(process.versions.node.split(".")[0]) < 22) process.exit(1)',
+  ],
+  { env, stdio: 'ignore' },
+)
+if (node.error || node.status !== 0)
+  throw new Error(
+    'Firebase emulators require Node 22+ and Java 21+; install Node before the Firebase CLI.',
+  )
 const args = [
-  process.env.npm_execpath,
-  'exec',
-  '--yes',
+  'x',
   '--package=firebase-tools@15.34.0',
-  '--',
   'firebase',
   'emulators:start',
   '--only',

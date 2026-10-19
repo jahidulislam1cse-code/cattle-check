@@ -6,7 +6,7 @@ Work stays on `dev`. Nothing here deploys, pushes, resets live accounts or write
 
 `ai/cloud/models/health_model.joblib` is a trained Random Forest (48 trees, max depth 12). `metadata.json` records the nine feature names, four classes, library versions, fixed generation seed, split, confusion matrix and held-out report. The supplied run used 36,000 generated hourly scenarios: 28,850 training rows, 7,150 held-out rows from disjoint simulated cow identities, macro F1 **0.8503909671**. These are synthetic scenario metrics, not veterinary or real-cattle accuracy. Cloud labels are NORMAL, HEAT_LOAD, LOW_ACTIVITY and RESTLESS; the model is not a disease detector.
 
-Use Python 3.12 (`.python-version`), preferably a private virtual environment:
+Use Bun 1.3.14 for application scripts and Python 3.12 (`.python-version`), preferably a private virtual environment:
 
 ```sh
 python -m pip install -r ai/requirements-cloud-training.txt
@@ -16,37 +16,37 @@ python -m unittest discover -s backend/tests -p 'test_*.py'
 
 Training writes the model and metadata without retaining generated CSVs. Inference executes `predict_proba` from the actual artifact; there are no predefined prediction results. Deployment installs only `requirements.txt` → `ai/cloud/requirements.txt`, excluding pandas and training libraries. Only install trusted joblib artifacts from your own training runs. The original edge/full-model notebook and training tools remain available independently.
 
-To replace a model, paste the matching `health_model.joblib`, `metadata.json` and deployment requirements into `ai/cloud/`, set `ML_MODEL_VERSION` to its `model_version`, and redeploy. Train replacements with `python ai/train_cloud.py --version your-new-version`. Use a new version for every changed artifact so cached analyses cannot be confused. The required feature order is checked in `ai/cloud/inference.py`; classes must be the four named patterns with matching numeric estimator class order. Scores must be finite probabilities summing to one. Missing/incompatible models return 503.
+To replace a model, paste the matching `health_model.joblib`, `metadata.json` and deployment requirements into `ai/cloud/`, set `ML_MODEL_VERSION` to its `model_version`, and redeploy. Train replacements with `python ai/train_cloud.py --version your-new-version`. Keep root `requirements.txt` identical to `ai/cloud/requirements.txt` and run `bun run check:requirements`. Use a new version for every changed artifact so cached analyses cannot be confused. The required feature order is checked in `ai/cloud/inference.py`; classes must be the four named patterns with matching numeric estimator class order. Scores must be finite probabilities summing to one. Missing/incompatible models return 503.
 
 ## Complete local test environment
 
 Requires Node 22, Python 3.12 with the runtime requirements, Java 21+, and network access for the first Firebase CLI/emulator download.
 
 ```sh
-npm ci
-npm run test:env
-npm run emulators
+bun install --frozen-lockfile
+bun run test:env
+bun run emulators
 ```
 
 In separate terminals, with your virtual environment activated for the Python command:
 
 ```sh
-npm run dev:test:ml
-npm run dev:test:api
-npm run dev:test:web
+bun run dev:test:ml
+bun run dev:test:api
+bun run dev:test:web
 ```
 
 Then:
 
 ```sh
-npm run seed:test -- --apply
-npm run test:pipeline
-npm run test:services
+bun run seed:test --apply
+bun run test:pipeline
+bun run test:services
 ```
 
 Open http://127.0.0.1:5173 and use `TEST_ADMIN_EMAIL` / `TEST_ADMIN_PASSWORD` from the private `.env.test`. This file is ignored by Git and Vercel, uses generated secrets, and is never overwritten by `test:env`. Set `PYTHON` there if your interpreter is named differently.
 
-The seed is explicitly restricted to local `demo-*` Auth and Firestore emulators. It creates one cow in `integration-test`, six complete hours of 10-second interval telemetry (2,160 records), a test account and a credential-hashed synthetic collar. It submits the firmware JSON through the actual Hono ingestion route, preserves absent optical/pressure readings, and executes five hourly cloud analyses. Behavior inputs are generated scenario labels, not measured cattle behavior. Sensor and prediction provenance remain separate. A fixed anchor and boot/sequence IDs make reruns idempotent and resumable. The saved test timeline stays historical after time advances; to create a new current timeline, stop the emulators and archive `.emulator-data` before starting and seeding again; successful results are cached. `npm run emulators` automatically imports an existing `.emulator-data` snapshot and exports it on a graceful shutdown. This private local snapshot is excluded from Git and Vercel. The launcher honors JAVA_HOME and detects an already-installed Adoptium JDK 21+ on Windows.
+The seed is explicitly restricted to local `demo-*` Auth and Firestore emulators. It creates one cow in `integration-test`, six complete hours of 10-second interval telemetry (2,160 records), a test account and a credential-hashed synthetic collar. It submits the firmware JSON through the actual Hono ingestion route, preserves absent optical/pressure readings, and executes five hourly cloud analyses. Behavior inputs are generated scenario labels, not measured cattle behavior. Sensor and prediction provenance remain separate. A fixed anchor and boot/sequence IDs make reruns idempotent and resumable. The saved test timeline stays historical after time advances; to create a new current timeline, stop the emulators and archive `.emulator-data` before starting and seeding again; successful results are cached. `bun run emulators` automatically imports an existing `.emulator-data` snapshot and exports it on a graceful shutdown. This private local snapshot is excluded from Git and Vercel. The launcher honors JAVA_HOME and detects an already-installed Adoptium JDK 21+ on Windows.
 
 `test:pipeline` verifies reseed duplicates, Firestore counts, null handling, duration coverage, actual Python inference, cached predictions, experimental alert deduplication, Firebase emulator sign-in and farm/cow role permissions, and dashboard workspace/live API output. `test:services` additionally checks nonduplicate offline/unclocked uploads, bad credentials, future timestamps, the authorized periodic route, concurrent inference deduplication and late-data cache invalidation. Browser navigation can be checked using `scripts/smoke-ui.mjs` with a DevTools session and the test login settings.
 

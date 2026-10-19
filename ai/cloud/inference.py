@@ -23,15 +23,13 @@ def validate(row):
 
 _cached = None
 
-def predict(row):
+def load_artifact():
     global _cached
-    validate(row)
     path = Path(__file__).parent / 'models/health_model.joblib'
     if not path.is_file():
         raise ModelUnavailable('Cloud model artifact is missing')
     try:
         import joblib
-        import numpy as np
         key = (path.stat().st_mtime_ns, path.stat().st_size)
         if _cached is None or _cached[0] != key:
             artifact = joblib.load(path)  # Only install artifacts from your trusted training run.
@@ -42,6 +40,17 @@ def predict(row):
         names = artifact['class_names']
         if len(names) != 4 or set(names) != {'NORMAL', 'HEAT_LOAD', 'LOW_ACTIVITY', 'RESTLESS'}:
             raise ValueError('Incompatible health pattern classes')
+        return artifact
+    except Exception as error:
+        raise ModelUnavailable('Model artifact or its runtime is incompatible') from error
+
+
+def predict(row):
+    validate(row)
+    artifact = load_artifact()
+    try:
+        import numpy as np
+        names = artifact['class_names']
         model = artifact['model']
         values = model.predict_proba(np.array([[row[k] for k in FEATURES]], dtype=np.float32))[0]
         classes = list(model.classes_)
